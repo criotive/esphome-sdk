@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.2](https://github.com/criotive/esphome-sdk/compare/v0.7.1...v0.7.2) (2026-12-18)
+
+
+### Bug Fixes
+
+* **sdk_boot:** build on ESPHome 2026.12, where StartupCallback replaced StartupTrigger ([1783aaa](https://github.com/criotive/esphome-sdk/commit/1783aaa029d333f5fba8ba3f013c15fabc01b950))
+* **sdk_boot:** build on ESPHome 2026.12, where StartupCallback replaced StartupTrigger ([c9cdc82](https://github.com/criotive/esphome-sdk/commit/c9cdc82ee1c4f6337f60a2168688e92944aadcbb))
+
 ## [0.7.1](https://github.com/criotive/esphome-sdk/compare/v0.7.0...v0.7.1) (2026-11-25)
 
 
