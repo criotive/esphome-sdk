@@ -5,26 +5,21 @@
 # still be inspected and driven on site. Beside wifi_ap.yaml, the captive portal keeps the access
 # point to itself: the dashboard is never served there.
 #
-# The password is REQUIRED with no default: the dashboard can drive every entity, and anyone on the
-# LAN can reach it while MQTT is down. It is compiled into the image, so every device built from one
-# config shares it.
+# No login by default: anyone on the LAN can drive every entity while MQTT is down. Set
+# web_server_password to require digest auth; it is compiled in, so a whole fleet shares it.
 substitutions:
   web_server_username: admin
+  web_server_password: ""
 
-web_server:
-  id: sdk_web_server
-  port: 80
-  version: 3
-  # Embedded: MQTT is often down because the internet is, and the default fetches the UI from it.
-  local: true
-  # Firmware arrives through the platform; the dashboard does not take uploads.
-  ota: false
-  # No log console: the device's logs, Wi-Fi password included, stay off the LAN.
-  log: false
-  auth:
-    type: digest
-    username: ${web_server_username}
-    password: "${ web_server_password if web_server_password is defined else 1/0 }"
+# One expression so `auth` exists only when a password is set: ESPHome refuses `auth:` empty or null.
+web_server: >-
+  ${ dict(
+       id='sdk_web_server', port=80, version=3,
+       local=True,
+       ota=False,
+       log=False,
+       **({'auth': {'type': 'digest', 'username': web_server_username, 'password': web_server_password}}
+          if web_server_password else {})) }
 
 external_components:
   - source:
