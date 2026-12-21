@@ -1,0 +1,35 @@
+# The ESPHome web dashboard, served only while the device has no MQTT connection.
+#
+# Connected, the device is driven from the platform and nothing listens on port 80. When MQTT drops
+# the dashboard comes up on the LAN (http://<device ip>/), so a device that lost the platform can
+# still be inspected and driven on site. Beside wifi_ap.yaml, the captive portal keeps the access
+# point to itself: the dashboard is never served there.
+#
+# The password is REQUIRED with no default: the dashboard can drive every entity, and anyone on the
+# LAN can reach it while MQTT is down. It is compiled into the image, so every device built from one
+# config shares it.
+substitutions:
+  web_server_username: admin
+
+web_server:
+  id: sdk_web_server
+  port: 80
+  version: 3
+  # Embedded: MQTT is often down because the internet is, and the default fetches the UI from it.
+  local: true
+  # Firmware arrives through the platform; the dashboard does not take uploads.
+  ota: false
+  auth:
+    type: digest
+    username: ${web_server_username}
+    password: "${ web_server_password if web_server_password is defined else 1/0 }"
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/criotive/esphome-sdk
+      ref: ${sdk_ref}
+    components: [offline_web_server]
+
+offline_web_server:
+  web_server_id: sdk_web_server
