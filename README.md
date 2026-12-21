@@ -824,7 +824,8 @@ restructuring the others.
 - `wifi_ap.yaml` — the fallback access point (`criotive - <device_name>`), its captive portal and the
   AP-name lambda, which runs from `sdk_boot`. Requires `wifi_ap_password`; see **Improv**.
 - `web_server.yaml` — the ESPHome dashboard on port 80, served only while MQTT is down: connected,
-  nothing listens; disconnected, it is on the LAN at `http://<device ip>/` behind digest auth.
+  nothing listens; disconnected, it is on the LAN at `http://<device ip>/` behind digest auth, with no
+  log console.
   Beside `wifi_ap.yaml` the captive portal keeps the access point to itself. Requires
   `web_server_password` (`web_server_username` defaults to `admin`). Needs `criotive_mqtt.yaml`.
 - `criotive_mqtt.yaml` — mqtt client, birth / last-will / shutdown messages, `on_connect`, and the

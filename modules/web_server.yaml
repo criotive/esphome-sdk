@@ -19,6 +19,8 @@ web_server:
   local: true
   # Firmware arrives through the platform; the dashboard does not take uploads.
   ota: false
+  # No log console: the device's logs, Wi-Fi password included, stay off the LAN.
+  log: false
   auth:
     type: digest
     username: ${web_server_username}
