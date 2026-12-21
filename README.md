@@ -119,6 +119,8 @@ opt-in composition. A device compiles only the modules it imports.
 | `wifi_ssid_3` | no | *(empty)* | station slot 3 |
 | `wifi_password_3` | no | *(empty)* | required once slot 3 has an SSID |
 | `wifi_ap_password` | **yes**, with `wifi_ap.yaml` | — | *(`wifi_ap.yaml`)* fallback AP; **no default, ever** — see **Improv** |
+| `web_server_password` | no | `""` | *(`web_server.yaml`)* empty: no login; set: digest auth on the dashboard |
+| `web_server_username` | no | `admin` | *(`web_server.yaml`)* dashboard login user |
 | `wifi_reboot_timeout` | no | `0s` _(safety)_ | *(`wifi.yaml`, `wifi_ap.yaml`)* — `0s` **disables** the WiFi reboot (offline survival) |
 | `mqtt_reboot_timeout` | no | `0s` _(safety)_ | `0s` **disables** the MQTT reboot (offline survival) |
 | `mqtt_discovery` | no | `true` _(convenience)_ | Home Assistant discovery |
@@ -820,6 +822,10 @@ restructuring the others.
   `improv_ble.yaml` or `wifi_ap.yaml`.
 - `wifi_ap.yaml` — the fallback access point (`criotive - <device_name>`), its captive portal and the
   AP-name lambda, which runs from `sdk_boot`. Requires `wifi_ap_password`; see **Improv**.
+- `web_server.yaml` — the ESPHome dashboard on port 80, served only while MQTT is down: connected,
+  nothing listens; disconnected, it is on the LAN at `http://<device ip>/`, with no log console.
+  No login unless `web_server_password` is set (then digest auth, user `web_server_username`).
+  Beside `wifi_ap.yaml` the captive portal keeps the access point to itself. Needs `criotive_mqtt.yaml`.
 - `criotive_mqtt.yaml` — mqtt client, birth / last-will / shutdown messages, `on_connect`, and the
   system `command` subscription that dispatches the `ota` command, and `google_location`, so every
   device answers the platform's `{"command":"fetch_location"}`: it retains ESPHome's full connection

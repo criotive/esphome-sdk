@@ -1,0 +1,32 @@
+# Fixture: the offline-only dashboard on a provisioning-only device, beside the fallback AP whose
+# captive portal shares its HTTP server, and the MQTT client whose connection switches it off.
+substitutions:
+  device_name: web-server-testdev
+  firmware_version: "0.0.0-test"
+  wifi_ap_password: test-ap-password
+  web_server_password: test-web-password
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+packages:
+  criotive:
+    url: https://github.com/criotive/esphome-sdk
+    ref: __SDK_REF__
+    files:
+      - path: modules/core.yaml
+        vars: {sdk_ref: __SDK_REF__}
+      - path: modules/wifi.yaml
+        vars: {sdk_ref: __SDK_REF__}
+      - path: modules/wifi_ap.yaml
+        vars: {sdk_ref: __SDK_REF__}
+      - path: modules/criotive_mqtt.yaml
+        vars: {sdk_ref: __SDK_REF__}
+      - path: modules/ota.yaml
+        vars: {sdk_ref: __SDK_REF__}
+      - path: modules/ciotcfg.yaml
+        vars: {sdk_ref: __SDK_REF__}
+      - path: modules/web_server.yaml
+        vars: {sdk_ref: __SDK_REF__}
