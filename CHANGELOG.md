@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.7.3](https://github.com/criotive/esphome-sdk/compare/v0.7.2...v0.7.3) (2026-12-21)
+
+
+### Features
+
+* **web_server:** drop the log console from the dashboard ([45a1bd0](https://github.com/criotive/esphome-sdk/commit/45a1bd019073caa8ff0662d590725264f8af1fb8))
+* **web_server:** no dashboard login unless web_server_password is set ([02674ea](https://github.com/criotive/esphome-sdk/commit/02674ea62a0c0169adaece9c5e9e7fa1c61c3132))
+* **web_server:** serve the dashboard only while MQTT is down ([4759e56](https://github.com/criotive/esphome-sdk/commit/4759e567892976916575d7908ef23b706474d89f))
+* **web_server:** serve the dashboard only while MQTT is down ([33f9bed](https://github.com/criotive/esphome-sdk/commit/33f9bed7d21bf52344a992508121891498834b15))
+
 ## [0.7.2](https://github.com/criotive/esphome-sdk/compare/v0.7.1...v0.7.2) (2026-12-18)
 
 
