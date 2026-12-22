@@ -143,3 +143,4 @@ async def to_code(config: dict[str, Any]) -> None:
     # YAML sets it because the CA arrives at runtime. Without it, the build fails rather than
     # falling back to plain TCP. Earlier releases never read it.
     cg.add_define("USE_MQTT_TLS")
+    cg.add_define("USE_CIOTCFG")

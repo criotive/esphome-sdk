@@ -1,8 +1,8 @@
-# Fixture: the offline-only dashboard with no login (no web_server_password), its default.
+# Fixture: the dashboard without the captive portal (no wifi_ap), and without ciotcfg or MQTT, so
+# the gate builds with neither source of a password and stays closed.
 substitutions:
-  device_name: web-server-noauth
+  device_name: web-server-noportal
   firmware_version: "0.0.0-test"
-  wifi_ap_password: test-ap-password
 
 esp32:
   board: esp32dev
@@ -18,13 +18,7 @@ packages:
         vars: {sdk_ref: __SDK_REF__}
       - path: modules/wifi.yaml
         vars: {sdk_ref: __SDK_REF__}
-      - path: modules/wifi_ap.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/criotive_mqtt.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ota.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ciotcfg.yaml
+      - path: modules/improv_serial.yaml
         vars: {sdk_ref: __SDK_REF__}
       - path: modules/web_server.yaml
         vars: {sdk_ref: __SDK_REF__}

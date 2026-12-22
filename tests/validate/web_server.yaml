@@ -1,10 +1,9 @@
-# Fixture: the offline-only dashboard on a provisioning-only device, beside the fallback AP whose
-# captive portal shares its HTTP server, and the MQTT client whose connection switches it off.
+# Fixture: the password-protected dashboard on a provisioning-only device, beside the fallback AP
+# whose captive portal shares its HTTP server, with ciotcfg supplying the password.
 substitutions:
   device_name: web-server-testdev
   firmware_version: "0.0.0-test"
   wifi_ap_password: test-ap-password
-  web_server_password: test-web-password
 
 esp32:
   board: esp32dev
