@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0](https://github.com/criotive/esphome-sdk/compare/v0.7.3...v0.8.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **web_server:** web_server.yaml drops the web_server_username and web_server_password substitutions, and the dashboard no longer turns off while MQTT is connected. A config that set web_server_password must remove it; the password now arrives per device.
+
+### Features
+
+* **mqtt:** publish ESPHome's discover message on connect ([13e5aeb](https://github.com/criotive/esphome-sdk/commit/13e5aeba533782dac40320c625ce5188a955560d))
+* **web_server:** always-on dashboard behind a per-device password ([4fb9c6e](https://github.com/criotive/esphome-sdk/commit/4fb9c6ee5b10b2674360c63f042d7af9ce176a76))
+
 ## [0.7.3](https://github.com/criotive/esphome-sdk/compare/v0.7.2...v0.7.3) (2026-12-21)
 
 
