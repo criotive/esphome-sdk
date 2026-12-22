@@ -1,32 +1,31 @@
-# The ESPHome web dashboard, served only while the device has no MQTT connection.
+# The ESPHome web dashboard on port 80, always on and always behind a login.
 #
-# Connected, the device is driven from the platform and nothing listens on port 80. When MQTT drops
-# the dashboard comes up on the LAN (http://<device ip>/), so a device that lost the platform can
-# still be inspected and driven on site. Beside wifi_ap.yaml, the captive portal keeps the access
-# point to itself: the dashboard is never served there.
+# User `admin`, password from the device's `ciotcfg` record or pushed by the platform with the
+# `dashboard_password` system command (criotive_mqtt.yaml); nothing is compiled in, so a fleet sharing
+# one image shares no password. With no password yet the dashboard stays closed and answers a page
+# saying so. After 10 wrong passwords within a minute it answers 429 for 60 s.
 #
-# No login by default: anyone on the LAN can drive every entity while MQTT is down. Set
-# web_server_password to require digest auth; it is compiled in, so a whole fleet shares it.
-substitutions:
-  web_server_username: admin
-  web_server_password: ""
-
-# One expression so `auth` exists only when a password is set: ESPHome refuses `auth:` empty or null.
-web_server: >-
-  ${ dict(
-       id='sdk_web_server', port=80, version=3,
-       local=True,
-       ota=False,
-       log=False,
-       **({'auth': {'type': 'digest', 'username': web_server_username, 'password': web_server_password}}
-          if web_server_password else {})) }
+# Beside wifi_ap.yaml, the captive portal keeps the access point to itself: while it is active the
+# dashboard's requests go to the portal.
+web_server:
+  id: sdk_web_server
+  port: 80
+  version: 3
+  local: true
+  ota: false
+  log: false
 
 external_components:
   - source:
       type: git
       url: https://github.com/criotive/esphome-sdk
       ref: ${sdk_ref}
-    components: [offline_web_server]
+    components: [dashboard_auth]
 
-offline_web_server:
+dashboard_auth:
   web_server_id: sdk_web_server
+  # Named "System ..." so it publishes under the system_ prefix (see controls.yaml); never the password.
+  generation_sensor:
+    name: "System Dashboard Password Generation"
+    id: dashboard_password_generation
+    entity_category: diagnostic

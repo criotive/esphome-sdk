@@ -50,7 +50,9 @@ mqtt:
 
   reboot_timeout: ${mqtt_reboot_timeout}
   discovery: ${mqtt_discovery}
-  discover_ip: false
+  # Publishes ESPHome's discover message (name, ip, mac) on connect, mounted under the device's own
+  # topic space; the platform reads it for the dashboard's .local and IP links.
+  discover_ip: true
   # ESPHome's ESP32 default is false, which publishes synchronously from the
   # main loop. Its own comment on that branch says the call "might block for
   # several seconds, either due to network timeout (10s)", and Application feeds
@@ -96,6 +98,19 @@ mqtt:
               - lambda: 'return x["command"] == "logs";'
             then:
               - lambda: 'id(debug_logs_window).open(x["level"] | "DEBUG", x["minutes"] | 30);'
+        - if:
+            condition:
+              - lambda: 'return x["command"] == "dashboard_password";'
+            then:
+              # web_server.yaml owns the password; without it the command is ignored. Never logged.
+              - lambda: |-
+                  #ifdef USE_DASHBOARD_AUTH
+                  if (dashboard_auth::global_dashboard_auth != nullptr && x["password"].is<const char *>() &&
+                      x["generation"].is<int>()) {
+                    dashboard_auth::global_dashboard_auth->apply_pushed(x["password"].as<std::string>(),
+                                                                        x["generation"].as<int>());
+                  }
+                  #endif
 
   on_connect:
     - then:

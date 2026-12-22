@@ -19,6 +19,8 @@ namespace esphome::ciotcfg {
 
 static const char *const TAG = "ciotcfg";
 
+CiotCfg *global_ciotcfg = nullptr;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+
 static const char PARTITION_LABEL[] = "ciotcfg";
 static const esp_partition_type_t PARTITION_TYPE = static_cast<esp_partition_type_t>(0x40);
 
@@ -57,7 +59,9 @@ static const char *required_string(JsonObject root, const char *key) {
 }
 
 void CiotCfg::setup() {
+  global_ciotcfg = this;
   if (this->load_()) {
+    this->loaded_ = true;
     ESP_LOGI(TAG, "identity loaded: '%s' -> %s:%u", this->client_id_.c_str(), this->host_.c_str(), this->port_);
     return;
   }
@@ -131,6 +135,7 @@ bool CiotCfg::load_() {
     return false;
   }
 
+  this->record_crc_ = actual_crc;
   return this->apply_(payload.get(), payload_length);
 }
 
@@ -192,6 +197,7 @@ bool CiotCfg::apply_(const uint8_t *payload, size_t length) {
     this->client_id_ = client_id;
     this->host_ = host;
     this->port_ = static_cast<uint16_t>(port);
+    this->load_dashboard_password_(root);
     return true;
   });
 
@@ -203,6 +209,24 @@ bool CiotCfg::apply_(const uint8_t *payload, size_t length) {
   return true;
 }
 
+void CiotCfg::load_dashboard_password_(JsonObject root) {
+  // Optional, and never fatal: a bad value leaves the dashboard closed but MQTT untouched.
+  if (!root["dashboardPassword"].is<const char *>())
+    return;
+  const char *password = root["dashboardPassword"].as<const char *>();
+  const size_t length = password == nullptr ? 0 : strlen(password);
+  bool valid = length >= DASHBOARD_PASSWORD_MIN && length <= DASHBOARD_PASSWORD_MAX;
+  for (size_t i = 0; valid && i < length; i++)
+    valid = password[i] > ' ' && password[i] <= '~';
+  const int generation = root["dashboardPasswordGeneration"].is<int>() ? root["dashboardPasswordGeneration"].as<int>() : 0;
+  if (!valid || generation < 1) {
+    ESP_LOGW(TAG, "record's dashboard password ignored: invalid password or generation");
+    return;
+  }
+  this->dashboard_password_ = password;
+  this->dashboard_password_generation_ = static_cast<uint32_t>(generation);
+}
+
 void CiotCfg::dump_config() {
   ESP_LOGCONFIG(TAG, "ciotcfg:");
   if (this->is_failed()) {
@@ -212,6 +236,7 @@ void CiotCfg::dump_config() {
 
   ESP_LOGCONFIG(TAG, "  Client ID: %s", this->client_id_.c_str());
   ESP_LOGCONFIG(TAG, "  Broker: %s:%u", this->host_.c_str(), this->port_);
+  ESP_LOGCONFIG(TAG, "  Dashboard password generation: %" PRIu32, this->dashboard_password_generation_);
 }
 
 }  // namespace esphome::ciotcfg

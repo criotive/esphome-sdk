@@ -119,8 +119,6 @@ opt-in composition. A device compiles only the modules it imports.
 | `wifi_ssid_3` | no | *(empty)* | station slot 3 |
 | `wifi_password_3` | no | *(empty)* | required once slot 3 has an SSID |
 | `wifi_ap_password` | **yes**, with `wifi_ap.yaml` | — | *(`wifi_ap.yaml`)* fallback AP; **no default, ever** — see **Improv** |
-| `web_server_password` | no | `""` | *(`web_server.yaml`)* empty: no login; set: digest auth on the dashboard |
-| `web_server_username` | no | `admin` | *(`web_server.yaml`)* dashboard login user |
 | `wifi_reboot_timeout` | no | `0s` _(safety)_ | *(`wifi.yaml`, `wifi_ap.yaml`)* — `0s` **disables** the WiFi reboot (offline survival) |
 | `mqtt_reboot_timeout` | no | `0s` _(safety)_ | `0s` **disables** the MQTT reboot (offline survival) |
 | `mqtt_discovery` | no | `true` _(convenience)_ | Home Assistant discovery |
@@ -822,12 +820,19 @@ restructuring the others.
   `improv_ble.yaml` or `wifi_ap.yaml`.
 - `wifi_ap.yaml` — the fallback access point (`criotive - <device_name>`), its captive portal and the
   AP-name lambda, which runs from `sdk_boot`. Requires `wifi_ap_password`; see **Improv**.
-- `web_server.yaml` — the ESPHome dashboard on port 80, served only while MQTT is down: connected,
-  nothing listens; disconnected, it is on the LAN at `http://<device ip>/`, with no log console.
-  No login unless `web_server_password` is set (then digest auth, user `web_server_username`).
-  Beside `wifi_ap.yaml` the captive portal keeps the access point to itself. Needs `criotive_mqtt.yaml`.
+- `web_server.yaml` — the ESPHome dashboard on port 80, always on, at `http://<device ip>/`, with no
+  log console. Always behind digest auth, user `admin`: the password comes from the `ciotcfg` record
+  (`dashboardPassword`, `dashboardPasswordGeneration`) or from the `dashboard_password` system
+  command, and nothing is compiled in. With no password yet it answers a page saying so and never
+  the dashboard; 10 wrong passwords within a minute lock it for 60 s. A pushed password is kept in
+  NVS and wins over the record only while the record is unchanged. It publishes the generation in
+  use, never the password, as `system_dashboard_password_generation` (0 for none). Beside
+  `wifi_ap.yaml` the captive portal keeps the access point to itself, and the portal's `/update`
+  needs the dashboard password once one is set.
 - `criotive_mqtt.yaml` — mqtt client, birth / last-will / shutdown messages, `on_connect`, and the
-  system `command` subscription that dispatches the `ota` command, and `google_location`, so every
+  system `command` subscription that dispatches the `ota`, `logs` and `dashboard_password`
+  commands, ESPHome's discover message (`esphome/discover/<name>`: name, ip, mac) on connect, and
+  `google_location`, so every
   device answers the platform's `{"command":"fetch_location"}`: it retains ESPHome's full connection
   scan and publishes up to ten of its access points on `<topic_prefix>/telemetry` as
   `location_parameters`. `location_system_command_topic` can override the bare command topic for a

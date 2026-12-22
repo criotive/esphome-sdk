@@ -4,6 +4,7 @@
 
 #ifdef USE_ESP32
 
+#include "esphome/components/json/json_util.h"
 #include "esphome/core/component.h"
 
 #include <cstddef>
@@ -24,6 +25,9 @@ namespace esphome::ciotcfg {
 /// 0x10  n  UTF-8 JSON payload
 static constexpr size_t HEADER_SIZE = 16;
 static constexpr uint16_t FORMAT_VERSION = 1;
+/// Bounds of the optional `dashboardPassword`, an unknown key to older firmware (format stays 1).
+static constexpr size_t DASHBOARD_PASSWORD_MIN = 8;
+static constexpr size_t DASHBOARD_PASSWORD_MAX = 64;
 
 /// Reads the per-device MQTT identity out of the `ciotcfg` partition and writes it into the MQTT
 /// client before it connects.
@@ -39,15 +43,29 @@ class CiotCfg : public Component {
   /// higher priorities first. Every value this writes must already be in place by then.
   float get_setup_priority() const override { return setup_priority::BUS; }
 
+  bool is_loaded() const { return this->loaded_; }
+  /// CRC of the record's payload: what identifies one flash of one record.
+  uint32_t record_crc() const { return this->record_crc_; }
+  /// The optional local dashboard password; generation 0 when the record carries none.
+  const std::string &dashboard_password() const { return this->dashboard_password_; }
+  uint32_t dashboard_password_generation() const { return this->dashboard_password_generation_; }
+
  protected:
   bool load_();
   bool apply_(const uint8_t *payload, size_t length);
+  void load_dashboard_password_(JsonObject root);
 
   std::string client_id_;
   std::string host_;
   uint16_t port_{0};
   std::string ca_;
+  bool loaded_{false};
+  uint32_t record_crc_{0};
+  std::string dashboard_password_;
+  uint32_t dashboard_password_generation_{0};
 };
+
+extern CiotCfg *global_ciotcfg;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
 }  // namespace esphome::ciotcfg
 
