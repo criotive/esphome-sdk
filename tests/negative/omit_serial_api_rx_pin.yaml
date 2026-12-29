@@ -4,7 +4,6 @@ substitutions:
   firmware_version: "0.0.0-test"
   wifi_ssid: test-ssid
   wifi_password: test-wifi-password
-  wifi_ap_password: test-ap-password
   criotive_env: prod
   mqtt_username: test-mqtt-user
   mqtt_password: test-mqtt-password

@@ -3,7 +3,6 @@
 substitutions:
   device_name: web-server-testdev
   firmware_version: "0.0.0-test"
-  wifi_ap_password: test-ap-password
 
 esp32:
   board: esp32dev

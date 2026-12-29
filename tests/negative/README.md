@@ -36,9 +36,7 @@ because `sdk_ref` is itself a required substitution (guarded in `core.yaml`): wi
 fixture would fail on the missing `sdk_ref` instead of on the one input it is meant to test.
 `omit_sdk_ref.yaml` is the fixture that deliberately withholds it from `core.yaml`.
 
-Coverage: omitting `device_name`, `firmware_version` or `sdk_ref` (core.yaml), or
-`wifi_ap_password` (wifi_ap.yaml — the fallback AP is opt-in, and once imported its password has no
-default).
+Coverage: omitting `device_name`, `firmware_version` or `sdk_ref` (core.yaml).
 
 The `orphan_wifi_password*.yaml` pair covers the WiFi station slots instead. The slots themselves are
 optional — a device may legitimately fill one, three or none of them — so there is no "omitted

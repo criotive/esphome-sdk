@@ -102,12 +102,12 @@ mqtt:
             condition:
               - lambda: 'return x["command"] == "dashboard_password";'
             then:
-              # web_server.yaml owns the password; without it the command is ignored. Never logged.
+              # local_password owns it (web_server.yaml, wifi_ap.yaml); without it this does nothing. Never logged.
               - lambda: |-
-                  #ifdef USE_DASHBOARD_AUTH
-                  if (dashboard_auth::global_dashboard_auth != nullptr && x["password"].is<const char *>() &&
+                  #ifdef USE_LOCAL_PASSWORD
+                  if (local_password::global_local_password != nullptr && x["password"].is<const char *>() &&
                       x["generation"].is<int>()) {
-                    dashboard_auth::global_dashboard_auth->apply_pushed(x["password"].as<std::string>(),
+                    local_password::global_local_password->apply_pushed(x["password"].as<std::string>(),
                                                                         x["generation"].as<int>());
                   }
                   #endif

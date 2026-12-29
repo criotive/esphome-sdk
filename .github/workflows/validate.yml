@@ -109,6 +109,11 @@ jobs:
           bash scripts/check-serial-api-pins.sh --self-test
           bash scripts/check-serial-api-pins.sh
 
+      - name: Setup Wi-Fi lock gate (locked before safe_mode in the generated code)
+        run: |
+          bash scripts/check-setup-wifi-lock.sh --self-test
+          bash scripts/check-setup-wifi-lock.sh tests/validate/web_server.yaml
+
   # Compiles only the fixtures this pull request can break (scripts/select-fixtures.sh), in shards
   # of eight, so a docs change compiles nothing. The release merge compiles all of them.
   discover:
@@ -131,6 +136,31 @@ jobs:
           shards="$(jq -R -s -c 'split("\n") | map(select(length > 0)) as $f
                       | [range(0; $f | length; 8) as $i | $f[$i:$i + 8] | join(" ")]' selected.txt)"
           echo "shards=${shards}" >>"$GITHUB_OUTPUT"
+
+  # The oldest ESPHome a consumer may pin (`min_version` in modules/core.yaml), on the fixture that
+  # builds every component tied to its Wi-Fi and web server internals. Nothing else compiles there.
+  compile-minimum:
+    needs: discover
+    if: needs.discover.outputs.shards != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the minimum ESPHome
+        run: |
+          set -euo pipefail
+          version="$(sed -nE 's/^ *min_version: *([0-9.]+)$/\1/p' modules/core.yaml)"
+          pip install "esphome==${version}"
+
+      - run: bash scripts/materialize-sdk-ref.sh "${{ github.event.pull_request.head.sha }}"
+
+      - run: bash scripts/compile-fixtures.sh tests/validate/web_server.yaml
 
   compile:
     needs: discover
