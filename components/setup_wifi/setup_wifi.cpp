@@ -332,14 +332,8 @@ bool SetupWifi::follow_change_() {
       this->change_.step(joined, is_mqtt_connected(), this->mqtt_connections_ != this->connections_before_, millis());
   if (result != CHANGE_RUNNING) {
     this->end_change_(result);
-    if (result != CHANGE_WORKED) {
-      this->use_known_networks_();
-      // At once: an attempt under way could still join the network that was just reported as failed.
-      if (this->loaded_count_ != 0) {
-        get(Selected{}) = 0;
-        wifi::global_wifi_component->start_connecting(this->to_ap_(this->loaded_first_));
-      }
-    }
+    if (result != CHANGE_WORKED)
+      this->return_to_known_networks_();
   }
   return true;
 }
@@ -363,6 +357,28 @@ void SetupWifi::end_change_(ChangeResult result) {
 void SetupWifi::store_change_() {
   if (!this->change_slot_.save(&this->change_.last()))
     ESP_LOGW(TAG, "Could not store the Wi-Fi change");
+}
+
+void SetupWifi::try_network(const Network &network) {
+  const wifi::WiFiAP ap = this->to_ap_(network);
+  wifi::global_wifi_component->set_sta(ap);
+  wifi::global_wifi_component->start_connecting(ap);
+}
+
+bool SetupWifi::is_joined(const Network &network) const { return same(joined_network(), network); }
+
+void SetupWifi::restore_networks(const Network &tried) {
+  // Without another to go back to it stays, as one typed in the portal does.
+  if (this->networks_.empty() || wifi::global_wifi_component->is_connected())
+    return;
+  // A change sent by the platform meanwhile goes back by itself.
+  if (this->change_.running())
+    return;
+  // Back already, there may still be an attempt under way to join it.
+  if (!this->is_loaded_() && !same(this->typed_now_(), tried))
+    return;
+  this->trial_.stop();
+  this->return_to_known_networks_();
 }
 
 #ifdef USE_OTA_STATE_LISTENER
@@ -474,6 +490,15 @@ void SetupWifi::use_known_networks_() {
   this->loaded_at_ = millis();
   this->takes_turns_ = this->networks_.takes_turns();
   this->stale_ = false;
+}
+
+void SetupWifi::return_to_known_networks_() {
+  this->use_known_networks_();
+  // An attempt under way could still join the network that was just reported as failed.
+  if (this->loaded_count_ != 0) {
+    get(Selected{}) = 0;
+    wifi::global_wifi_component->start_connecting(this->to_ap_(this->loaded_first_));
+  }
 }
 
 void SetupWifi::next_passwords_() {

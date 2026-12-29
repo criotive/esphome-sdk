@@ -31,7 +31,8 @@ imports_of() {
   {
     echo "$direct"
     if grep -qx 'modules/required.yaml' <<<"$direct" && [ -f "$root/modules/required.yaml" ]; then
-      sed -nE 's/^.*!include +([A-Za-z0-9_.-]+\.ya?ml).*$/modules\/\1/p' "$root/modules/required.yaml"
+      # Every name on the line: an include may choose between two files.
+      grep '!include' "$root/modules/required.yaml" | grep -oE '[A-Za-z0-9_.-]+\.ya?ml' | sed 's/^/modules\//'
     fi
   } | sort -u
 }
@@ -108,8 +109,11 @@ self_test() {
   printf 'packages:\n  c:\n    files:\n      - path: modules/ma.yaml\n' >"$tmp/tests/validate/f1.yaml"
   printf 'packages:\n  c:\n    files:\n      - path: hardware/h.yaml\n      - path: modules/core.yaml\n' \
     >"$tmp/tests/validate/f2.yaml"
-  # The recommended fixture reaches mb.yaml through the include.
-  printf 'packages:\n  mb: !include mb.yaml\n' >"$tmp/modules/required.yaml"
+  # The recommended fixture reaches mb.yaml through the include, and mc.yaml or md.yaml through a choice.
+  {
+    printf 'packages:\n  mb: !include mb.yaml\n'
+    echo "  mc: !include \"\${ {'true': 'mc.yaml', 'false': 'md.yaml'}[x] }\""
+  } >"$tmp/modules/required.yaml"
   printf 'packages:\n  c:\n    files:\n      - path: modules/required.yaml\n' >"$tmp/tests/validate/recommended_esp32dev.yaml"
 
   check() {
@@ -127,6 +131,8 @@ self_test() {
     'components/alpha/alpha.cpp' "$f1 $rec"
   check "a component named by nothing else selects only its importers" 'components/beta/beta.cpp' "$rec"
   check "a module selects the fixtures reaching it through the include" 'modules/mb.yaml' "$rec"
+  check "a module that an include may choose selects them too" 'modules/mc.yaml' "$rec"
+  check "whichever it chooses" 'modules/md.yaml' "$rec"
   check "a hardware file selects the fixtures importing it" 'hardware/h.yaml' "$f2"
   check "a changed fixture selects itself" "$f1" "$f1"
   check "a deleted fixture selects nothing" 'tests/validate/gone.yaml' ""

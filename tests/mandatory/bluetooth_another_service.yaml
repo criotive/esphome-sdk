@@ -1,0 +1,11 @@
+# expect: `esp32_ble_server` has services of its own
+esp32_ble_server:
+  services:
+    - uuid: 2a24b789-7aab-4535-af3e-ee76a35cc12d
+      characteristics:
+        - uuid: cad48e28-7fbe-41cf-bae9-d77a6c233423
+          read: true
+          value: "x"
+
+packages:
+  device: !include ../validate/improv_ble.yaml

@@ -223,6 +223,12 @@ jobs:
           bash scripts/materialize-sdk-ref.sh "${{ github.sha }}"
           bash scripts/check-setup-wifi-lock.sh tests/validate/web_server.yaml
 
+      - name: Bluetooth gate (absent from an image that does not ask for it, after safe_mode in one that does)
+        run: |
+          bash scripts/check-bluetooth.sh --self-test
+          bash scripts/check-bluetooth.sh off tests/validate/recommended_esp32dev.yaml
+          bash scripts/check-bluetooth.sh on tests/validate/improv_ble.yaml
+
       - name: Mandatory gate (every way to take a mandatory part away is refused, by name)
         run: |
           bash scripts/check-mandatory.sh --self-test

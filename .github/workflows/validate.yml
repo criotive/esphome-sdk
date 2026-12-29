@@ -119,6 +119,12 @@ jobs:
           bash scripts/check-setup-wifi-lock.sh --self-test
           bash scripts/check-setup-wifi-lock.sh tests/validate/web_server.yaml
 
+      - name: Bluetooth gate (absent from an image that does not ask for it, after safe_mode in one that does)
+        run: |
+          bash scripts/check-bluetooth.sh --self-test
+          bash scripts/check-bluetooth.sh off tests/validate/recommended_esp32dev.yaml
+          bash scripts/check-bluetooth.sh on tests/validate/improv_ble.yaml
+
   # Compiles only the fixtures this pull request can break (scripts/select-fixtures.sh), in shards
   # of eight, so a docs change compiles nothing. The release merge compiles all of them.
   discover:

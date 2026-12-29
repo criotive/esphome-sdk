@@ -42,6 +42,7 @@ What that gives the device, with nothing else to supply:
 - **Two ways to set the Wi-Fi, and no credential compiled in.** Improv over the USB cable, right after
   the flashing tool writes the image, on the console ESPHome picks for the variant. And a setup Wi-Fi
   with a captive portal, up after 30 s without a network, that opens with the device's local password.
+  `bluetooth_setup: "true"` adds a third, Bluetooth, behind the same password.
 - **MQTT identity from the `ciotcfg` partition**, written by the flashing tool: broker, credentials,
   client id, topic prefix and CA. One image serves the whole fleet.
 - **Over-the-air updates through the platform's MQTT `ota` command**, and the way back: an update that
@@ -59,8 +60,7 @@ config` with every problem named. Write `on_connect`, `on_json_message` and `on_
 to add to the SDK's own. `components/ciotcfg/mandatory.py` is the exact list and `tests/mandatory/`
 has one refused example of each.
 
-Add a module only for a capability the device needs, such as `improv_ble.yaml` (provisioning from a
-phone) or `serial_api.yaml`. See [Modules](#modules) and
+Add a module only for a capability the device needs, such as `serial_api.yaml`. See [Modules](#modules) and
 [What each module publishes](#what-each-module-publishes).
 
 ## This repository is public — nothing secret may ever be committed
@@ -119,6 +119,7 @@ opt-in composition. A device compiles only the modules it imports.
 | `wifi_reboot_timeout` | no | `0s` _(safety)_ | *(`wifi.yaml`, `wifi_ap.yaml`)* — `0s` **disables** the WiFi reboot (offline survival) |
 | `mqtt_reboot_timeout` | no | `0s` _(safety)_ | `0s` **disables** the MQTT reboot (offline survival) |
 | `mqtt_discovery` | no | `true` _(convenience)_ | Home Assistant discovery |
+| `bluetooth_setup` | no | `false` _(convenience)_ | *(`required.yaml`)* `true` also takes the Wi-Fi over Bluetooth, for about 340 KB of flash and 56 KB of memory — see **Wi-Fi setup over Bluetooth** |
 | `deep_sleep_awake_duration` | no | `30s` _(convenience)_ | *(`deep_sleep.yaml`)* how long a wake stays up once the broker connects — see **Deep sleep** |
 | `deep_sleep_sleep_duration` | no | `5min` _(convenience)_ | *(`deep_sleep.yaml`)* how long each sleep lasts |
 | `deep_sleep_offline_awake_duration` | no | `120s` _(convenience)_ | *(`deep_sleep.yaml`)* how long a wake waits for the broker before sleeping anyway |
@@ -180,7 +181,7 @@ leaves the slot silently unused.
 
 **Leaving every slot empty is supported**, and is how a device ships when WiFi is provisioned in the
 field — through Improv or the captive portal — rather than baked into the firmware. It then needs at
-least one provisioning route (`improv_serial.yaml`, `improv_ble.yaml` or `wifi_ap.yaml`); with none,
+least one provisioning route (`improv_serial.yaml` or `wifi_ap.yaml`); with none,
 ESPHome refuses the config (`Please specify at least an SSID or an Access Point to create.`).
 
 **No network replaces another.** On its own, ESPHome keeps one typed network, under a key tied to the
@@ -233,21 +234,21 @@ than the last one is a repeated delivery, which is answered and not executed.
 | `system_wifi_switch_result` | the last `operation` × 10 + its result: `1` worked, `2` did not connect, `3` connected but did not reach the platform, `4` refused. `0` before the first one |
 | `system_bluetooth_setup` | `1` when the firmware takes a Wi-Fi network over Bluetooth, `0` when it does not |
 
-### Improv — provisioning over the cable, and over BLE
+### Improv — provisioning over the cable, and over Bluetooth
 
-Three modules provision Wi-Fi on a device that has none. `modules/required.yaml` loads two:
+Three modules provision Wi-Fi on a device that has none. `modules/required.yaml` always loads two:
 `modules/improv_serial.yaml` ([Improv](https://www.improv-wifi.com/) over the USB cable) and
-`modules/wifi_ap.yaml` (a fallback access point with a captive portal). `modules/improv_ble.yaml`
-(Improv over Bluetooth LE) is optional — see `tests/validate/improv_serial_and_ble.yaml`.
+`modules/wifi_ap.yaml` (a fallback access point with a captive portal). It loads the third,
+`modules/improv_ble.yaml` (Improv over Bluetooth), when `bluetooth_setup` is `"true"`.
 
 | | reaches the device | good for | grants whoever reaches it |
 |---|---|---|---|
 | `improv_serial` | the USB cable already attached | the flashing tool, the moment after it writes | Wi-Fi credentials |
-| `improv_ble` | Bluetooth, no cable, no app | a board with no credentials yet, no cable at hand | Wi-Fi credentials |
-| `wifi_ap` | its own fallback AP, from anything with Wi-Fi | the field, months later, no cable | Wi-Fi credentials **and a firmware upload** |
+| `improv_ble` | Bluetooth, from a web page, for who knows the local password | the field, no cable, and the phone stays on its own network | Wi-Fi credentials |
+| `wifi_ap` | its own fallback AP, for who knows the local password | the field, no cable, from anything with Wi-Fi | Wi-Fi credentials **and a firmware upload** |
 
 **The criotive platform's flashing tool provisions over `improv_serial`**, right after it writes the
-image. The setup Wi-Fi is for the months after, when the network changed and nobody has a cable.
+image. The other two are for the months after, when the network changed and nobody has a cable.
 
 **The setup Wi-Fi opens with the device's local password**, the one its dashboard uses: it arrives in
 the `ciotcfg` record or in the `dashboard_password` command, and nothing is compiled in. ESPHome's
@@ -268,9 +269,7 @@ raises it, and the portal and Improv print the typed one. `debug_logs` caps thos
 at every level, in a debug logs window too.
 
 Improv only offers provisioning while the device has no network it can join, so on a device whose
-station slots are filled it is inert rather than broken. `improv_ble` goes further: the BLE stack
-starts only on a device with no Wi-Fi credentials, and shuts down 12s after the device is
-provisioned, so a provisioned device never runs BLE beside Wi-Fi, not even through an outage.
+station slots are filled it is inert rather than broken.
 
 **`improv_serial` opens the serial console itself.** Improv talks over the logger's port, and
 `core.yaml` defaults `logger_baud_rate` to `"0"`, which never opens it. Since `0` is the one rate
@@ -290,14 +289,40 @@ native one), not on the **UART** port's USB-UART bridge. A board wired only thro
 *silently*: the board boots, and Improv never answers. So `hds_v1_1_sw1_enabled` is `false` by default,
 and `ciotcfg` refuses `true`. `hds_v1_0` has no SW1 and needs nothing.
 
-**`improv_ble` pins `authorizer: none`**, so any phone in range may give Wi-Fi credentials to a
-device that has none — nothing more, unlike the fallback AP — and it is the only
-setting that works for a board with no button exposed. A room that has a button and wants a physical press in the loop
-overrides `esp32_improv:` in its own config with an `authorizer:` naming that binary sensor.
+#### Wi-Fi setup over Bluetooth
 
-**BLE costs flash.** The stack is several hundred kilobytes on top of the image, and a project near
-its app partition fails to *link* rather than fail to validate — `esphome config` cannot see it, so
-the real compile in CI (`validate.yml` on a PR, `release-gate.yml` on main) is what proves it fits.
+Off by default, and then no Bluetooth code is in the image (`scripts/check-bluetooth.sh`). With
+`bluetooth_setup: "true"` the `setup_bluetooth` component speaks Improv to a web page, which needs
+Bluetooth in its browser. ESPHome's own `improv_ble` (once `esp32_improv`) is refused.
+
+**It is on only while the device has no Wi-Fi**: from boot when the device knows no network, otherwise
+after 30 s without a connection, beside the setup Wi-Fi. It turns off after 12 s connected in a row. It
+stays off without a local password, in safe mode, and while less than 80 KB of memory is free.
+
+**Whoever sends a network first proves that they know the local password**, which never goes through the
+air, in a service of its own beside Improv's:
+
+| `e62e2b3d-a0fc-4797-88e9-8c4fa40d2a3c` | | |
+|---|---|---|
+| `e62e2b3e-…` | read | the challenge: 16 random bytes, new on every connection and after every proof |
+| `e62e2b3f-…` | write | the proof, 32 bytes in as many pieces as needed: HMAC-SHA256, with the local password as the key, of `criotive-wifi-setup-v1` followed by the challenge |
+| `e62e2b40-…` | read, notify | `0` waiting, `1` accepted, `2` refused, `3` locked |
+
+- An accepted proof lets that connection, and no other, send one network within 10 s. Anything else is
+  answered with Improv's *not authorized*.
+- Five refusals in a row lock it for one minute, whoever connects.
+- The network is tried for 30 s, as one typed in the portal. If it does not connect, the page is told so
+  (*unable to connect*) and the networks known before come back at once.
+- The device is found by its name, of which 29 bytes fit in what Bluetooth announces.
+- The Wi-Fi password itself goes through the air without encryption, as in every Improv device.
+
+The device has one Bluetooth, and this takes it: `ciotcfg` refuses any other Bluetooth component beside
+it, and the ESP32-S2, which has none.
+
+**It costs flash and memory**: about 340 KB of the image, 56 KB of memory reserved even while it is off,
+and up to 50 KB more while it is on. A project near its app partition fails to *link* rather than fail to
+validate — `esphome config` cannot see it, so the real compile in CI (`validate.yml` on a PR,
+`release-gate.yml` on main) is what proves it fits.
 
 ### A device never reboots through an outage — offline survival is an invariant
 
@@ -843,7 +868,8 @@ restructuring the others.
 
 - `required.yaml` — everything a device must have: `core`, `ciotcfg`, `wifi`, `criotive_mqtt`, `ota`,
   `improv_serial`, `web_server`, `wifi_ap`, `controls` and `diagnostics`, and a 60 s task watchdog.
-  Import it instead of listing them.
+  Import it instead of listing them. With `bluetooth_setup: "true"`, `improv_ble` too; otherwise the
+  empty `no_bluetooth.yaml` takes its place.
 - `core.yaml` — substitution contract, `esphome:`, device identity, firmware_version, boot counter,
   `preferences`, `logger`, `time`/sntp. Mandatory for every device; imports no other module. It
   publishes `firmware_version` and increments `boots` from `sdk_boot` at setup, and MQTT re-sends
@@ -852,8 +878,8 @@ restructuring the others.
 - `ciotcfg.yaml` — the `ciotcfg` partition and the component that writes the MQTT identity into the
   client before it connects. Needs `criotive_mqtt.yaml`.
 - `wifi.yaml` — `wifi:` with up to three station slots, wifi_info text sensors, wifi signal sensor.
-  No provisioning route of its own: with every slot empty, import `improv_serial.yaml`,
-  `improv_ble.yaml` or `wifi_ap.yaml`.
+  No provisioning route of its own: with every slot empty, import `improv_serial.yaml` or
+  `wifi_ap.yaml`.
 - `wifi_ap.yaml` — the setup Wi-Fi (`criotive - <device_name>`) and its captive portal, up after 30 s
   without a network. Opens with the local password, stays locked without one, and keeps every network
   the device knows: the platform's, the typed and the compiled ones. Publishes its name as
@@ -881,7 +907,9 @@ restructuring the others.
   reached.
 - `improv_serial.yaml` — Improv over the serial console; opens the console at `115200` when
   `logger_baud_rate` is `0`. Import after `core.yaml`.
-- `improv_ble.yaml` — Improv over Bluetooth LE (`esp32_improv`, `authorizer: none`).
+- `improv_ble.yaml` — Improv over Bluetooth, for whoever proves the local password. Loaded by
+  `required.yaml` when `bluetooth_setup` is `"true"`; needs `wifi_ap.yaml`. See **Wi-Fi setup over
+  Bluetooth**.
 - `deep_sleep.yaml` — the deep-sleep cycle and its Stay Awake switch. Needs `criotive_mqtt.yaml` and
   `ota.yaml`. See **Deep sleep**.
 - `diagnostics.yaml` — `debug` platform, device info, reset reason. Its `debug` component polls on

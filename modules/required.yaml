@@ -2,6 +2,9 @@
 #
 # The `ciotcfg` component refuses a configuration that removes or weakens any of it, naming each
 # problem (components/ciotcfg/mandatory.py).
+substitutions:
+  bluetooth_setup: "false" # "true" also takes the Wi-Fi over Bluetooth, and costs flash and memory.
+
 packages:
   core: !include core.yaml
   ciotcfg: !include ciotcfg.yaml
@@ -12,6 +15,8 @@ packages:
   improv_serial: !include improv_serial.yaml
   web_server: !include web_server.yaml
   wifi_ap: !include wifi_ap.yaml
+  # Any other value fails here.
+  improv_ble: !include "${ {'true': 'improv_ble.yaml', 'false': 'no_bluetooth.yaml'}[bluetooth_setup | string | lower] }"
   controls: !include controls.yaml
   diagnostics: !include diagnostics.yaml
 

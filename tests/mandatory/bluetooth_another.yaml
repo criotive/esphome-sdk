@@ -1,0 +1,5 @@
+# expect: `esp32_ble_tracker` uses the Bluetooth that takes the Wi-Fi
+esp32_ble_tracker:
+
+packages:
+  device: !include ../validate/improv_ble.yaml

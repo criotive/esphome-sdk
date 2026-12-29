@@ -137,6 +137,7 @@ CI runs `--self-test` before the real check, so a gate that has been silently de
 | `check-ota-url-only.sh` | the OTA download sends no credentials, and the log tags that print its url stay silenced |
 | `check-negative.sh` | every required substitution actually fails validation when omitted |
 | `check-contract-diff.sh` | a breaking substitution-contract change must be committed as breaking |
+| `check-bluetooth.sh` | an image has Bluetooth only when its firmware asks for it, and it never starts in safe mode |
 | `check-public-naming.sh` | no internal issue key or tracker link in branch, PR title, PR body or commit subject; PR title and subjects are Conventional Commits |
 | `materialize-sdk-ref.sh` | `__SDK_REF__` resolves totally, to the revision under test |
 

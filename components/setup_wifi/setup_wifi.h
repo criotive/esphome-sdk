@@ -43,6 +43,12 @@ class SetupWifi : public Component
   /// The platform's `wifi_networks` and `wifi_switch`. `updating`: an update is about to start.
   void on_command(JsonObjectConst command, bool updating);
 
+  /// A network sent over Bluetooth. Tried alone, and recorded once the device joins it, as any typed one.
+  void try_network(const Network &network);
+  bool is_joined(const Network &network) const;
+  /// It did not connect: the networks known before come back now, not at the end of its time.
+  void restore_networks(const Network &tried);
+
 #ifdef USE_OTA_STATE_LISTENER
   void on_ota_global_state(ota::OTAState state, float progress, uint8_t error, ota::OTAComponent *component) override;
 #endif
@@ -72,6 +78,8 @@ class SetupWifi : public Component
   wifi::WiFiAP to_ap_(const Network &network) const;
   std::vector<wifi::WiFiAP> known_aps_() const;
   void use_known_networks_();
+  /// The same, giving up on an attempt under way.
+  void return_to_known_networks_();
   void next_passwords_();
 
   text_sensor::TextSensor *network_sensor_{nullptr};

@@ -1,0 +1,6 @@
+# expect: `improv_ble` (or `esp32_improv`, its old name) takes a Wi-Fi from anyone in range
+esp32_improv:
+  authorizer: none
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

@@ -1,0 +1,18 @@
+# Fixture: the Wi-Fi setup over Bluetooth on the esp32-s3, whose Bluetooth controller is another one.
+substitutions:
+  device_name: improv-ble-s3-testdev
+  firmware_version: "0.0.0-test"
+  bluetooth_setup: "true"
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: ${framework_variant}
+
+packages:
+  criotive:
+    url: https://github.com/criotive/esphome-sdk
+    ref: __SDK_REF__
+    files:
+      - path: modules/required.yaml
+        vars: {sdk_ref: __SDK_REF__}

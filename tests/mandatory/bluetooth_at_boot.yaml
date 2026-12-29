@@ -1,0 +1,6 @@
+# expect: `esp32_ble: enable_on_boot` is on
+esp32_ble:
+  enable_on_boot: true
+
+packages:
+  device: !include ../validate/improv_ble.yaml

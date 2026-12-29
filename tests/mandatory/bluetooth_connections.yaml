@@ -1,0 +1,6 @@
+# expect: `esp32_ble: max_connections` is not 1
+esp32_ble:
+  max_connections: 2
+
+packages:
+  device: !include ../validate/improv_ble.yaml

@@ -24,6 +24,8 @@ _OWNED_BLOCKS = {
     "dashboard_auth": {"id", "web_server_id"},
     "local_password": {"id", "generation_sensor"},
 }
+# What the Wi-Fi setup over Bluetooth is made of, and what is refused on its own.
+_BLUETOOTH_BLOCKS = {"setup_bluetooth", "esp32_ble", "esp32_ble_server", "ble_device_base", "improv_ble"}
 _SETUP_NETWORK_OPTIONS = {"id", "ssid", "ap_timeout", "ap_mode"}
 
 # The other blocks that ESPHome lets move in the boot order.
@@ -128,6 +130,30 @@ def _network(full: Any) -> Iterator[str]:
             yield f"`{block}: setup_priority` is set"
 
 
+def _bluetooth(full: Any) -> Iterator[str]:
+    if "improv_ble" in full:
+        yield (
+            "`improv_ble` (or `esp32_improv`, its old name) takes a Wi-Fi from anyone in range: "
+            'remove it and set the substitution `bluetooth_setup: "true"`'
+        )
+    if "setup_bluetooth" not in full:
+        return
+
+    if full["esp32"]["variant"] == "ESP32S2":
+        yield "the ESP32-S2 has no Bluetooth: remove the substitution `bluetooth_setup`"
+    for block in sorted(map(str, full)):
+        if ("ble" in block.split("_") or "bluetooth" in block) and block not in _BLUETOOTH_BLOCKS:
+            yield f"`{block}` uses the Bluetooth that takes the Wi-Fi: remove it, or the substitution `bluetooth_setup`"
+    # ESPHome always adds one, with the device's information.
+    if len((full.get("esp32_ble_server") or {}).get("services") or []) > 1:
+        yield "`esp32_ble_server` has services of its own: remove them, or the substitution `bluetooth_setup`"
+    ble = full.get("esp32_ble") or {}
+    if ble.get("enable_on_boot"):
+        yield "`esp32_ble: enable_on_boot` is on: the SDK turns Bluetooth on when there is no Wi-Fi"
+    if ble.get("max_connections") != 1:
+        yield "`esp32_ble: max_connections` is not 1"
+
+
 def _console(full: Any) -> Iterator[str]:
     if str(full["logger"].get("hardware_uart", "UART0")) in ("UART1", "UART2"):
         yield "`logger: hardware_uart` moves the Wi-Fi setup over USB to other pins"
@@ -143,7 +169,7 @@ def _console(full: Any) -> Iterator[str]:
 def require_mandatory(config: dict[str, Any]) -> dict[str, Any]:
     """Refuse a configuration without something every device must have, listing every problem."""
     full = fv.full_config.get()
-    problems = [*_updates(full), *_server(full), *_network(full), *_console(full)]
+    problems = [*_updates(full), *_server(full), *_network(full), *_bluetooth(full), *_console(full)]
     if problems:
         raise cv.Invalid(
             "This configuration is missing what every criotive device must have. Import "

@@ -1,0 +1,6 @@
+# expect: the ESP32-S2 has no Bluetooth
+esp32:
+  board: esp32-s2-saola-1
+
+packages:
+  device: !include ../validate/improv_ble_s3.yaml

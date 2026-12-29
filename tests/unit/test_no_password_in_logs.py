@@ -5,11 +5,11 @@ import unittest
 from pathlib import Path
 
 _SDK = Path(__file__).resolve().parent.parent.parent
-_COMPONENTS = ("ciotcfg", "dashboard_auth", "local_password", "setup_wifi")
+_COMPONENTS = ("ciotcfg", "dashboard_auth", "local_password", "setup_bluetooth", "setup_wifi")
 _CALL = re.compile(r"\bESP_LOG\w+\s*\(")
 _STRING = re.compile(r'"(?:\\.|[^"\\])*"')
 # Counts, versions and yes-or-no answers about them.
-_HARMLESS = re.compile(r"static_cast<unsigned>\([^;]*?\)|\w*generation_?\b|\w*version_?\b|payload_length|get_ap\(\)\.get_ssid\(\)|password_\.load\(\) != nullptr|open_with_password_")
+_HARMLESS = re.compile(r"static_cast<unsigned>\([^;]*?\)|\w*generation_?\b|\w*version_?\b|payload_length|get_ap\(\)\.get_ssid\(\)|password_\.load\(\) != nullptr|local_password_now\(\) != nullptr|open_with_password_")
 _SECRET = re.compile(r"password|networks?_?\b|payload|command\[|x\[|root\[|target_|joined|ssid|username", re.IGNORECASE)
 
 

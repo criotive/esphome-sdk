@@ -1,8 +1,5 @@
-# Fixture: both Improv routes in one image, which is the combination a device gets when it should
-# be provisionable over the cable it was just flashed with AND from a phone once it is installed.
-# Riding hds_v1_0 keeps the serial console free — see improv_serial_hds_v1_1.yaml for the board
-# where it is not. This is also the heaviest fixture in the set: the BLE stack sits on top of MQTT
-# over TLS, so it is the one whose real compile in release-gate.yml proves the app still fits.
+# Fixture: improv_ble.yaml imported beside required.yaml instead of set by `bluetooth_setup`, as firmwares
+# older than that substitution do.
 substitutions:
   device_name: improv-both-testdev
   firmware_version: "0.0.0-test"
