@@ -636,7 +636,7 @@ The second early confirmer is an orderly shutdown. Since ESPHome 2026.8.0, `safe
 `boot_is_good_on_shutdown` defaults to `true` and confirms the running image on any restart, deep
 sleep or factory reset (`safe_mode.cpp`, `on_safe_shutdown`) — so pressing a restart button on an
 image that never reached the broker would keep it. `ota.yaml` sets it to `false`, which is why the SDK
-requires ESPHome 2026.8.0 or later (`core.yaml` asks for 2026.10.0). `deep_sleep.yaml` already refuses to
+requires ESPHome 2026.8.0 or later (`core.yaml` asks for 2026.11.0). `deep_sleep.yaml` already refuses to
 sleep while an image is pending verification, so the cycle never rolls back an update on wake.
 
 **A boot loop falls back to the previous image.** Rollback covers an image that never reaches the
