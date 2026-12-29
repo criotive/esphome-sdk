@@ -181,28 +181,28 @@ leaves the slot silently unused.
 **Leaving every slot empty is supported**, and is how a device ships when WiFi is provisioned in the
 field — through Improv or the captive portal — rather than baked into the firmware. It then needs at
 least one provisioning route (`improv_serial.yaml`, `improv_ble.yaml` or `wifi_ap.yaml`); with none,
-ESPHome refuses the config (`Please specify at least an SSID or an Access Point to create.`). It is not simply "the same
-config minus the credentials" — it changes where ESPHome keeps the credentials Improv or the
-captive portal saves (`wifi_component.cpp:648`):
+ESPHome refuses the config (`Please specify at least an SSID or an Access Point to create.`).
 
-```cpp
-uint32_t hash = this->has_sta() ? App.get_config_version_hash() : 88491487UL;
-this->pref_ = global_preferences->make_preference<wifi::SavedWifiSettings>(hash, true);
-```
+**No network replaces another.** On its own, ESPHome keeps one typed network, under a key tied to the
+exact build when networks are compiled in, saves it before trying it, and drops all the others for it.
+`setup_wifi`, which `wifi_ap.yaml` brings, keeps them all:
 
-`get_config_version_hash()` is an FNV-1a over the **entire rendered config dump**
-(`core/__init__.py:706`). So:
+| Network | Kept | Tried |
+|---|---|---|
+| the last one that worked | across restarts and updates, under ESPHome's own constant key, so an older firmware finds it after a rollback | first |
+| typed at the device: the last 10 that worked | across restarts and updates | next |
+| compiled in, the slots above | in the image | last |
 
-- **With any slot filled**, ESPHome keys a typed network to that exact config and *any* change to it
-  — even a `firmware_version` bump, so **every OTA release** — drops it. `wifi_ap.yaml` prevents
-  that: once the typed network has connected, `setup_wifi` copies it to the constant key below, and
-  from then on the device uses it and ignores the slots. A factory reset brings the slots back.
-- **With no slot filled**, `has_sta()` is false at boot, the key is the constant `88491487UL`, and
-  the saved credentials survive OTAs and config changes.
+That order decides only among networks in range. Without a connection the device goes round all of
+them for as long as it takes.
 
-Either way the captive-portal network **replaces** the configured slots rather than joining them:
-`WiFiComponent::start()` applies the saved credentials through `set_sta()`, which begins with
-`clear_sta()` (`wifi_component.cpp:1003`).
+- A network just typed is tried alone for 30 seconds. If it does not connect, nothing changes: the
+  device goes back to the others, also after a restart. An attempt under way at that moment may still
+  finish; if it connects, the network works and is kept.
+- A typed network enters the list only once the device has joined it. A new password for a name takes
+  the place of the old one.
+- A device that knows no other network keeps trying the typed one.
+- A factory reset erases the typed ones. The compiled ones stay.
 
 ### Improv — provisioning over the cable, and over BLE
 
@@ -826,8 +826,8 @@ restructuring the others.
   No provisioning route of its own: with every slot empty, import `improv_serial.yaml`,
   `improv_ble.yaml` or `wifi_ap.yaml`.
 - `wifi_ap.yaml` — the setup Wi-Fi (`criotive - <device_name>`) and its captive portal, up after 30 s
-  without a network. Opens with the local password, stays locked without one, and keeps the network
-  typed into it across updates. Publishes its name as `system_setup_network`; see **Improv**.
+  without a network. Opens with the local password, stays locked without one, and keeps every network
+  typed at the device beside the compiled ones. Publishes its name as `system_setup_network`; see **Improv**.
 - `web_server.yaml` — the ESPHome dashboard on port 80, always on, at `http://<device ip>/`, with no
   log console. Always behind digest auth, user `admin`: the password comes from the `ciotcfg` record
   (`dashboardPassword`, `dashboardPasswordGeneration`) or from the `dashboard_password` system
