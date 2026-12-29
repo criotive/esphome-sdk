@@ -1,5 +1,5 @@
-# Fixture: the mandatory include with a compiled Wi-Fi network, the case where ESPHome keeps a typed
-# network under a key tied to the build and setup_wifi has to move it.
+# Fixture: the mandatory include with one compiled Wi-Fi network, the case where ESPHome keeps a typed
+# network under a key tied to the build and scans only for the compiled name.
 substitutions:
   device_name: ciotcfg-testdev
   firmware_version: "0.0.0-test"
