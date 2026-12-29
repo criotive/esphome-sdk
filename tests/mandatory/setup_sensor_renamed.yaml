@@ -1,0 +1,7 @@
+# expect: the platform reads it as System Setup Network
+setup_wifi:
+  network_sensor:
+    name: Setup
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

@@ -1,0 +1,6 @@
+# expect: esp32: watchdog_timeout` is below 60s
+esp32:
+  watchdog_timeout: 10s
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

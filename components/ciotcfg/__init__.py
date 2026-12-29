@@ -34,6 +34,8 @@ except ImportError:  # pragma: no cover - depends on the host's ESPHome version
     CONF_PARTITIONS = "partitions"
     add_partition = None
 
+from .mandatory import require_mandatory
+
 CODEOWNERS = ["Junio Teixeira"]
 DEPENDENCIES = ["esp32", "mqtt"]
 AUTO_LOAD = ["json"]
@@ -129,7 +131,7 @@ def _require_partition_row(config: dict[str, Any]) -> dict[str, Any]:
     return config
 
 
-FINAL_VALIDATE_SCHEMA = _require_partition_row
+FINAL_VALIDATE_SCHEMA = cv.All(_require_partition_row, require_mandatory)
 
 
 async def to_code(config: dict[str, Any]) -> None:

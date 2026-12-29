@@ -1,0 +1,6 @@
+# expect: wifi: reboot_timeout` is not 0s
+substitutions:
+  wifi_reboot_timeout: 1min
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

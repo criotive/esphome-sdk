@@ -1,0 +1,6 @@
+# expect: verify_ssl` is off
+http_request:
+  verify_ssl: false
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

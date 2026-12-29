@@ -1,0 +1,20 @@
+# Everything a device must have, in one import. Pass `sdk_ref` and add only what the device itself does.
+#
+# The `ciotcfg` component refuses a configuration that removes or weakens any of it, naming each
+# problem (components/ciotcfg/mandatory.py).
+packages:
+  core: !include core.yaml
+  ciotcfg: !include ciotcfg.yaml
+  wifi: !include wifi.yaml
+  criotive_mqtt: !include criotive_mqtt.yaml
+  ota: !include ota.yaml
+  # After core: it opens the console that core closes.
+  improv_serial: !include improv_serial.yaml
+  web_server: !include web_server.yaml
+  wifi_ap: !include wifi_ap.yaml
+  controls: !include controls.yaml
+  diagnostics: !include diagnostics.yaml
+
+esp32:
+  # A blocking TLS connection outlasts ESPHome's default of 5s.
+  watchdog_timeout: 60s

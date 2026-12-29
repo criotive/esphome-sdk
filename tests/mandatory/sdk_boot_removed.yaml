@@ -1,0 +1,5 @@
+# expect: rollback started at boot is gone
+sdk_boot: !remove
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

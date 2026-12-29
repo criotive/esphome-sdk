@@ -1,0 +1,6 @@
+# expect: safe_mode` is off
+safe_mode:
+  disabled: true
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

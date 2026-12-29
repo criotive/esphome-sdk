@@ -22,15 +22,7 @@ packages:
     url: https://github.com/criotive/esphome-sdk
     ref: __SDK_REF__
     files:
-      - path: modules/core.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/wifi.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/criotive_mqtt.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ciotcfg.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ota.yaml
+      - path: modules/required.yaml
         vars: {sdk_ref: __SDK_REF__}
       - path: modules/location.yaml
         vars: {sdk_ref: __SDK_REF__}

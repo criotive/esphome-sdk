@@ -1,0 +1,6 @@
+# expect: wifi: enable_on_boot` is off
+wifi:
+  enable_on_boot: false
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

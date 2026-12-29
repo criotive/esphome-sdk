@@ -1,0 +1,6 @@
+# expect: captive_portal` is gone
+setup_wifi: !remove
+captive_portal: !remove
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

@@ -24,8 +24,16 @@ all_fixtures() {
   (cd "$root" && find tests/validate -maxdepth 1 \( -name '*.yaml' -o -name '*.yml' \) | sort)
 }
 
+# The files a fixture imports, and the ones modules/required.yaml includes when it is one of them.
 imports_of() {
-  grep -oE 'path: *(modules|hardware)/[A-Za-z0-9_.-]+\.ya?ml' "$1" | sed -E 's/^path: *//' | sort -u || true
+  local file="$1" root="$2" direct
+  direct="$(grep -oE 'path: *(modules|hardware)/[A-Za-z0-9_.-]+\.ya?ml' "$file" | sed -E 's/^path: *//' || true)"
+  {
+    echo "$direct"
+    if grep -qx 'modules/required.yaml' <<<"$direct" && [ -f "$root/modules/required.yaml" ]; then
+      sed -nE 's/^.*!include +([A-Za-z0-9_.-]+\.ya?ml).*$/modules\/\1/p' "$root/modules/required.yaml"
+    fi
+  } | sort -u
 }
 
 # Reads changed paths on stdin and prints the selected fixtures.
@@ -71,7 +79,7 @@ select_from_changes() {
         break
       fi
       [ -f "$root/$path" ] && sources+=("$root/$path")
-    done < <(imports_of "$root/$fixture")
+    done < <(imports_of "$root/$fixture" "$root")
     [ -n "${selected[$fixture]:-}" ] && continue
     for comp in "${!components[@]}"; do
       if grep -qw -- "$comp" "${sources[@]}"; then
@@ -100,7 +108,9 @@ self_test() {
   printf 'packages:\n  c:\n    files:\n      - path: modules/ma.yaml\n' >"$tmp/tests/validate/f1.yaml"
   printf 'packages:\n  c:\n    files:\n      - path: hardware/h.yaml\n      - path: modules/core.yaml\n' \
     >"$tmp/tests/validate/f2.yaml"
-  printf 'packages:\n  c:\n    files:\n      - path: modules/mb.yaml\n' >"$tmp/tests/validate/recommended_esp32dev.yaml"
+  # The recommended fixture reaches mb.yaml through the include.
+  printf 'packages:\n  mb: !include mb.yaml\n' >"$tmp/modules/required.yaml"
+  printf 'packages:\n  c:\n    files:\n      - path: modules/required.yaml\n' >"$tmp/tests/validate/recommended_esp32dev.yaml"
 
   check() {
     local label="$1" changes="$2" want="$3" got
@@ -116,6 +126,7 @@ self_test() {
   check "a component selects its importers and those of components naming it" \
     'components/alpha/alpha.cpp' "$f1 $rec"
   check "a component named by nothing else selects only its importers" 'components/beta/beta.cpp' "$rec"
+  check "a module selects the fixtures reaching it through the include" 'modules/mb.yaml' "$rec"
   check "a hardware file selects the fixtures importing it" 'hardware/h.yaml' "$f2"
   check "a changed fixture selects itself" "$f1" "$f1"
   check "a deleted fixture selects nothing" 'tests/validate/gone.yaml' ""

@@ -21,17 +21,5 @@ packages:
     ref: __SDK_REF__
     files:
       - path: hardware/hds_v1_0.yaml
-      - path: modules/core.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/wifi.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/criotive_mqtt.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ciotcfg.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ota.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/diagnostics.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/controls.yaml
+      - path: modules/required.yaml
         vars: {sdk_ref: __SDK_REF__}

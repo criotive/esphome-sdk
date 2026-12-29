@@ -15,10 +15,8 @@
 # overrides an earlier one, so listed first it is overridden back to 0, and ESPHome refuses the
 # config ("improv_serial requires the logger baud_rate to be not 0").
 #
-# ON hds_v1_1 THE CONSOLE AND SW1 ARE THE SAME PIN. Both own GPIO1, and unlike the baud rate this
-# one fails SILENTLY: the config validates, the board boots, and Improv never answers. Set
-# `hds_v1_1_sw1_enabled: false` on that board — see `tests/validate/improv_serial_hds_v1_1.yaml`.
-# hds_v1_0 has no SW1 and needs nothing.
+# ON hds_v1_1 THE CONSOLE AND SW1 ARE THE SAME PIN, GPIO1: with `hds_v1_1_sw1_enabled: true` the board
+# boots and Improv never answers. ciotcfg refuses it.
 #
 # Improv only offers provisioning while the device has no network it can join, so on a device whose
 # station slots are filled it is inert by design rather than broken.

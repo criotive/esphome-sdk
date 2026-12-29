@@ -41,9 +41,9 @@ packages:
     url: https://github.com/criotive/esphome-sdk
     ref: __SDK_REF__
     files:
-      - path: modules/core.yaml
+      - path: modules/required.yaml
         vars: {sdk_ref: __SDK_REF__}
-      # ...one entry per module the fixture imports...
+      # ...one entry per optional module the fixture imports...
 ```
 
 Fixtures are self-contained: they supply literal test values for every required substitution, so no

@@ -1,0 +1,6 @@
+# expect: not on port 80
+web_server:
+  port: 8080
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

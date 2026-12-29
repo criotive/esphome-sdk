@@ -30,7 +30,7 @@ The line is **115200 baud, 8N1, no flow control**. Two pin choices exist, and ea
 
 | | Pins | Cable | Gives up |
 |---|---|---|---|
-| **The board's USB port** (UART0) | `"1"` / `"3"` | a USB cable | SW1 on `hds_v1_1` (set `hds_v1_1_sw1_enabled: "false"`); CAN on `hds_v1_1`, whose CAN RX is GPIO3; the logger's serial console; `improv_serial.yaml`, so Wi-Fi comes from a station slot, `wifi_ap.yaml` or `improv_ble.yaml` |
+| **The board's USB port** (UART0) | `"1"` / `"3"` | a USB cable | SW1 on `hds_v1_1` (set `hds_v1_1_sw1_enabled: "false"`); CAN on `hds_v1_1`, whose CAN RX is GPIO3; the logger's serial console; `improv_serial.yaml`, which `modules/required.yaml` loads, so a criotive device cannot use this port |
 | **A slot pair** | any free pair, e.g. `"${slot_1_audio_tx_dat}"` / `"${slot_1_audio_rx}"` | a 3.3 V USB-serial adapter: **TX, RX and GND only** | nothing — CAN, SW1 and the console keep their pins |
 
 `esphome config` rejects a configuration in which the serial API's pins collide with SW1, with a

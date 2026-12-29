@@ -1,0 +1,6 @@
+# expect: mqtt: discovery` is off
+substitutions:
+  mqtt_discovery: "false"
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

@@ -5,8 +5,8 @@ substitutions:
   # wrong on the other board — on v1.1 the pair is 2/3.
   can_tx: "2"
   can_rx: "3"
-  # Disable SW1 before enabling UART0; both use GPIO1.
-  hds_v1_1_sw1_enabled: true
+  # SW1 and the USB console both use GPIO1, and modules/required.yaml needs the console.
+  hds_v1_1_sw1_enabled: false
   slot_1_triple_digital_input_in1: "23"
   slot_1_triple_digital_input_in2: "16"
   slot_1_triple_digital_input_in3: "4"
