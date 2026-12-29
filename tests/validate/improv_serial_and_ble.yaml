@@ -7,7 +7,6 @@ substitutions:
   device_name: improv-both-testdev
   firmware_version: "0.0.0-test"
   logger_level: INFO
-  wifi_ap_password: test-ap-password
 
 packages:
   criotive:

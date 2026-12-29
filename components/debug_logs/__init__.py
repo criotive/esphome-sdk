@@ -36,3 +36,5 @@ async def to_code(config: dict[str, Any]) -> None:
     cg.add(var.set_quiet_level(logger.LOG_LEVELS[config[CONF_LEVEL]]))
     # The logger sizes its callback list at codegen; a callback added without a slot is dropped.
     logger.request_log_listener()
+    # For the tags capped in debug_logs.cpp because they print Wi-Fi passwords.
+    cg.add_define("USE_LOGGER_RUNTIME_TAG_LEVELS")

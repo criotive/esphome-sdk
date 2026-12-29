@@ -60,8 +60,8 @@ What that gives the device, with nothing else to supply:
   branch clone for a day, so `main` is not "latest").
 
 Add a module only for a capability the device needs: `diagnostics.yaml` (device info, reset reason),
-`controls.yaml` (remote restart / factory reset), `wifi_ap.yaml` (a fallback access point —
-requires `wifi_ap_password`), `improv_ble.yaml` (provisioning from a phone). See
+`controls.yaml` (remote restart / factory reset), `wifi_ap.yaml` (a setup Wi-Fi opened with the
+device's local password), `improv_ble.yaml` (provisioning from a phone). See
 [Modules](#modules) and [What each module publishes](#what-each-module-publishes).
 
 ## This repository is public — nothing secret may ever be committed
@@ -101,9 +101,8 @@ parameter arrives as a YAML `substitutions:` value — **nothing is a C++ prepro
 the build path injects no compiler flags. Substitution names are `lower_snake_case`.
 
 **"Required" is scoped to the module that uses it.** Only `device_name`, `firmware_version` and
-`sdk_ref` are required by `core.yaml` and therefore by every device. The only other required
-substitution is `wifi_ap_password`, and only for a device that imports `wifi_ap.yaml`.
-`criotive_mqtt.yaml`, `ciotcfg.yaml`, `wifi.yaml`, `ota.yaml`, `improv_serial.yaml` and
+`sdk_ref` are required by `core.yaml` and therefore by every device.
+`criotive_mqtt.yaml`, `ciotcfg.yaml`, `wifi.yaml`, `wifi_ap.yaml`, `ota.yaml`, `improv_serial.yaml` and
 `deep_sleep.yaml` require nothing. A module must not make another module's inputs globally mandatory — that would defeat
 opt-in composition. A device compiles only the modules it imports.
 
@@ -118,7 +117,6 @@ opt-in composition. A device compiles only the modules it imports.
 | `wifi_password_2` | no | *(empty)* | required once slot 2 has an SSID |
 | `wifi_ssid_3` | no | *(empty)* | station slot 3 |
 | `wifi_password_3` | no | *(empty)* | required once slot 3 has an SSID |
-| `wifi_ap_password` | **yes**, with `wifi_ap.yaml` | — | *(`wifi_ap.yaml`)* fallback AP; **no default, ever** — see **Improv** |
 | `wifi_reboot_timeout` | no | `0s` _(safety)_ | *(`wifi.yaml`, `wifi_ap.yaml`)* — `0s` **disables** the WiFi reboot (offline survival) |
 | `mqtt_reboot_timeout` | no | `0s` _(safety)_ | `0s` **disables** the MQTT reboot (offline survival) |
 | `mqtt_discovery` | no | `true` _(convenience)_ | Home Assistant discovery |
@@ -151,9 +149,8 @@ unset, so ESPHome picks the variant's own console, and a device that needs anoth
 public repo is a default password in every device that forgets to override it — and a *supplied*
 password is a password compiled into an image that can then serve only the one device it was
 compiled for. Neither problem exists now: the broker, its port, the credentials, the client id, the
-topic prefix and the trust anchor all arrive at runtime from the `ciotcfg` partition. The one
-credential that remains a substitution, `wifi_ap_password`, has no default, and the negative-fixture
-harness proves it fails validation when omitted. `ota_password`'s empty default is not a default
+topic prefix, the trust anchor and the local password of the dashboard and the setup Wi-Fi all arrive
+at runtime, from the `ciotcfg` partition or the broker. `ota_password`'s empty default is not a default
 password: an empty value removes the port it would protect.
 
 ### Up to three WiFi networks — and the provisioning-only mode
@@ -197,11 +194,10 @@ this->pref_ = global_preferences->make_preference<wifi::SavedWifiSettings>(hash,
 `get_config_version_hash()` is an FNV-1a over the **entire rendered config dump**
 (`core/__init__.py:706`). So:
 
-- **With any slot filled**, captive-portal credentials are keyed to that exact config and are
-  silently dropped by *any* change to it — a new entity, an ESPHome upgrade, or simply a
-  `firmware_version` bump, which means **every OTA release**. The device then falls back to the
-  configured slots. Fine when the slots are the real networks; surprising if someone re-provisioned
-  a unit by hand and expected it to stick.
+- **With any slot filled**, ESPHome keys a typed network to that exact config and *any* change to it
+  — even a `firmware_version` bump, so **every OTA release** — drops it. `wifi_ap.yaml` prevents
+  that: once the typed network has connected, `setup_wifi` copies it to the constant key below, and
+  from then on the device uses it and ignores the slots. A factory reset brings the slots back.
 - **With no slot filled**, `has_sta()` is false at boot, the key is the constant `88491487UL`, and
   the saved credentials survive OTAs and config changes.
 
@@ -226,13 +222,24 @@ different moments, and a device may import any combination — see
 **The criotive platform's flashing tool provisions over `improv_serial`**, right after it writes the
 image, which is why the recommended bundle imports it and nothing else.
 
-**`wifi_ap.yaml` is opt-in, and its password is required with no default.** ESPHome's
+**The setup Wi-Fi opens with the device's local password**, the one its dashboard uses: it arrives in
+the `ciotcfg` record or in the `dashboard_password` command, and nothing is compiled in. ESPHome's
 `captive_portal` auto-loads `ota.web_server` (ESPHome 2026.9.1, `captive_portal/__init__.py`), so the
-portal also serves `/update` with no authentication of its own. An open AP would let anyone in radio
-range flash an offline device — and a replacement image can read the `ciotcfg` partition, which holds
-the broker credentials. The password is compiled into the image, so every device built from one
-config shares it: it is a fleet secret, kept out of any stored or shared config. That is a real cost,
-and it is why the platform's flow does without the AP.
+portal also serves `/update`, and a replacement image can read the broker credentials in the
+`ciotcfg` partition. An open network would hand that to anyone in radio range, so `setup_wifi` locks
+it with a random password first thing at every boot, before `safe_mode`, and only then sets the real
+one. A device with no password yet, or in safe mode, keeps it locked and is set up over the cable.
+So does one whose password has 64 characters: the dashboard takes it, WPA2 stops at 63.
+`scripts/check-setup-wifi-lock.sh` checks that order in the generated code.
+
+A pushed password takes effect the next time the setup Wi-Fi comes up. After a factory reset the
+device goes back to the password of its last flash, because a pushed one is kept in the storage the
+reset erases.
+
+**No password reaches the logs.** ESPHome prints the setup network's password at `CONFIG` when it
+raises it, and the portal and Improv print the typed one. `debug_logs` caps those sources below that
+at every level, in a debug logs window too.
+
 Improv only offers provisioning while the device has no network it can join, so on a device whose
 station slots are filled it is inert rather than broken. `improv_ble` goes further: the BLE stack
 starts only on a device with no Wi-Fi credentials, and shuts down 12s after the device is
@@ -388,15 +395,15 @@ although `esphome: name:` would reject the literal, because that schema check ru
 `sdk_boot` fetch first, and say nothing about the substitution it lacks:
 
 ```yaml
-password: "${ wifi_ap_password if wifi_ap_password is defined else 1/0 }"
+state: "${ firmware_version if firmware_version is defined else 1/0 }"
 ```
 
 When the value is present the expression returns it unchanged; when it is missing the
 `ZeroDivisionError` is re-raised as a hard `cv.Invalid` (the non-strict pass demotes `UndefinedError`
 to a warning but re-raises every *other* expression error), so `esphome config` exits non-zero with
 the offending expression — which names the variable — in the message. **Any module that adds a
-required substitution to a free-form field must apply this guard** (`wifi_ap.yaml` does so for
-`wifi_ap_password`). `tests/negative/` proves each required input fails when
+required substitution to a free-form field must apply this guard** (`core.yaml` does so for
+`firmware_version`). `tests/negative/` proves each required input fails when
 omitted, and `scripts/check-negative.sh` (wired into `validate.yml`) asserts every negative fixture
 exits non-zero.
 
@@ -632,7 +639,7 @@ The second early confirmer is an orderly shutdown. Since ESPHome 2026.8.0, `safe
 `boot_is_good_on_shutdown` defaults to `true` and confirms the running image on any restart, deep
 sleep or factory reset (`safe_mode.cpp`, `on_safe_shutdown`) — so pressing a restart button on an
 image that never reached the broker would keep it. `ota.yaml` sets it to `false`, which is why the SDK
-requires ESPHome 2026.8.0 or later (`core.yaml` `min_version`). `deep_sleep.yaml` already refuses to
+requires ESPHome 2026.8.0 or later (`core.yaml` asks for 2026.10.0). `deep_sleep.yaml` already refuses to
 sleep while an image is pending verification, so the cycle never rolls back an update on wake.
 
 **A boot loop falls back to the previous image.** Rollback covers an image that never reaches the
@@ -818,8 +825,9 @@ restructuring the others.
 - `wifi.yaml` — `wifi:` with up to three station slots, wifi_info text sensors, wifi signal sensor.
   No provisioning route of its own: with every slot empty, import `improv_serial.yaml`,
   `improv_ble.yaml` or `wifi_ap.yaml`.
-- `wifi_ap.yaml` — the fallback access point (`criotive - <device_name>`), its captive portal and the
-  AP-name lambda, which runs from `sdk_boot`. Requires `wifi_ap_password`; see **Improv**.
+- `wifi_ap.yaml` — the setup Wi-Fi (`criotive - <device_name>`) and its captive portal, up after 30 s
+  without a network. Opens with the local password, stays locked without one, and keeps the network
+  typed into it across updates. Publishes its name as `system_setup_network`; see **Improv**.
 - `web_server.yaml` — the ESPHome dashboard on port 80, always on, at `http://<device ip>/`, with no
   log console. Always behind digest auth, user `admin`: the password comes from the `ciotcfg` record
   (`dashboardPassword`, `dashboardPasswordGeneration`) or from the `dashboard_password` system

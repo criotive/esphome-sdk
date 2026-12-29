@@ -1,9 +1,8 @@
 # Fixture: core + wifi with NO station slot — the provisioning-only device, reached via the fallback
-# AP and captive portal. wifi_ap_password stays required: it is the only way in.
+# AP and captive portal, without ciotcfg: the setup network stays locked.
 substitutions:
   device_name: core-wifi-provonly-test
   firmware_version: "0.0.0-test"
-  wifi_ap_password: test-ap-password
 
 esp32:
   board: esp32dev
