@@ -1,5 +1,5 @@
-# Fixture: the ack_button platform composed the way a device composes it — on top of
-# core + wifi + criotive_mqtt. MQTT is not optional here: without it the companion
+# Fixture: the ack_button platform composed the way a device composes it, on top of
+# the mandatory include. MQTT is not optional here: without it the companion
 # class is never instantiated, and release CI would compile the button while leaving
 # the ack, the subscription and the discovery override unbuilt.
 #
@@ -60,15 +60,7 @@ packages:
     url: https://github.com/criotive/esphome-sdk
     ref: __SDK_REF__
     files:
-      - path: modules/core.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/wifi.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/criotive_mqtt.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ciotcfg.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ota.yaml
+      - path: modules/required.yaml
         vars: {sdk_ref: __SDK_REF__}
       - path: modules/ack_button.yaml
         vars: {sdk_ref: __SDK_REF__}

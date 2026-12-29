@@ -1,0 +1,5 @@
+# expect: setup_wifi` is gone
+setup_wifi: !remove
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

@@ -1,0 +1,7 @@
+# expect: has a broker, username, password or client id
+mqtt:
+  broker: broker.test.invalid
+  username: someone
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

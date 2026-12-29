@@ -1,0 +1,6 @@
+# expect: mqtt: reboot_timeout` is not 0s
+substitutions:
+  mqtt_reboot_timeout: 1min
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

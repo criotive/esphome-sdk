@@ -1,0 +1,6 @@
+# expect: ota: platform: esphome` has no password
+ota:
+  - platform: esphome
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

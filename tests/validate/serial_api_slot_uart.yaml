@@ -1,5 +1,5 @@
-# The CAN-room case: the serial API on slot 1's audio pair while CAN keeps GPIO2/GPIO3 and SW1 keeps
-# GPIO1, so the pin-conflict rule must not fire. Slot pins are referenced by name, so a board-revision
+# The CAN-room case: the serial API on slot 1's audio pair while CAN keeps GPIO2/GPIO3 and the
+# USB console keeps GPIO1, so the pin-conflict rule must not fire. Slot pins are referenced by name, so a board-revision
 # pin change follows automatically.
 substitutions:
   device_name: serial-api-slot-testdev
@@ -22,17 +22,7 @@ packages:
     ref: __SDK_REF__
     files:
       - path: hardware/hds_v1_1.yaml
-      - path: modules/core.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ciotcfg.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/wifi.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/criotive_mqtt.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ota.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/controls.yaml
+      - path: modules/required.yaml
         vars: {sdk_ref: __SDK_REF__}
       - path: modules/serial_api.yaml
         vars: {sdk_ref: __SDK_REF__}

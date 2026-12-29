@@ -1,8 +1,10 @@
-# Fixture: hds_v1_1 with SW1 ENABLED (the flag's default). Imports controls.yaml so SW1's on_click
-# id references resolve; the console stays off because SW1 owns GPIO1. Sibling: hds_v1_1.yaml.
+# Fixture: hds_v1_1 with SW1 ENABLED. Imports controls.yaml so SW1's on_click id references resolve;
+# the console stays off because SW1 owns GPIO1. Without ciotcfg, which refuses it: a criotive device
+# keeps the console for Wi-Fi setup over USB. Sibling: hds_v1_1.yaml.
 substitutions:
   device_name: hds-v1-1-sw1-testdev
   firmware_version: "0.0.0-test"
+  hds_v1_1_sw1_enabled: true
   wifi_ssid: test-ssid
   wifi_password: test-wifi-password
 
@@ -17,8 +19,6 @@ packages:
       - path: modules/wifi.yaml
         vars: {sdk_ref: __SDK_REF__}
       - path: modules/criotive_mqtt.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ciotcfg.yaml
         vars: {sdk_ref: __SDK_REF__}
       - path: modules/ota.yaml
         vars: {sdk_ref: __SDK_REF__}

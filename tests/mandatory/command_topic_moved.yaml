@@ -1,0 +1,6 @@
+# expect: platform's commands are not received
+substitutions:
+  mqtt_system_command_topic: nowhere
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

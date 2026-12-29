@@ -24,20 +24,10 @@ esp32:
 packages:
   criotive:
     url: https://github.com/criotive/esphome-sdk
-    ref: v0.5.0
+    ref: v0.9.0
     files:
-      - path: modules/core.yaml
-        vars: {sdk_ref: v0.5.0}
-      - path: modules/ciotcfg.yaml
-        vars: {sdk_ref: v0.5.0}
-      - path: modules/wifi.yaml
-        vars: {sdk_ref: v0.5.0}
-      - path: modules/criotive_mqtt.yaml
-        vars: {sdk_ref: v0.5.0}
-      - path: modules/ota.yaml
-        vars: {sdk_ref: v0.5.0}
-      - path: modules/improv_serial.yaml
-        vars: {sdk_ref: v0.5.0}
+      - path: modules/required.yaml
+        vars: {sdk_ref: v0.9.0}
 
 # The device's own entities. Each publishes under the ESPHome object_id of its name:
 # "Chip Temp" -> sensor/chip_temp (see "What each module publishes").
@@ -49,20 +39,29 @@ sensor:
 
 What that gives the device, with nothing else to supply:
 
-- **Wi-Fi through Improv over the USB cable**, right after the flashing tool writes the image, on the
-  console ESPHome picks for the variant — the native USB-Serial/JTAG port on an ESP32-S3 or C3,
-  UART0 (the USB-UART bridge) on an ESP32. No Wi-Fi credential is compiled in.
+- **Two ways to set the Wi-Fi, and no credential compiled in.** Improv over the USB cable, right after
+  the flashing tool writes the image, on the console ESPHome picks for the variant. And a setup Wi-Fi
+  with a captive portal, up after 30 s without a network, that opens with the device's local password.
 - **MQTT identity from the `ciotcfg` partition**, written by the flashing tool: broker, credentials,
   client id, topic prefix and CA. One image serves the whole fleet.
-- **Over-the-air updates through the platform's MQTT `ota` command.** No OTA port is open on the
-  LAN, and no OTA password exists to leak.
-- `ref` and every `vars.sdk_ref` must be the **same tag** — a tag, never a branch (ESPHome caches a
+- **Over-the-air updates through the platform's MQTT `ota` command**, and the way back: an update that
+  does not reach the server within 5 minutes, or that keeps restarting, returns to the previous
+  firmware. No OTA port is open on the LAN, and no OTA password exists to leak.
+- **A dashboard on port 80** behind the same local password, remote restart and factory reset, and
+  device info.
+- **It runs without internet**: nothing restarts it because Wi-Fi or MQTT is down.
+- `ref` and `vars.sdk_ref` must be the **same tag** — a tag, never a branch (ESPHome caches a
   branch clone for a day, so `main` is not "latest").
 
-Add a module only for a capability the device needs: `diagnostics.yaml` (device info, reset reason),
-`controls.yaml` (remote restart / factory reset), `wifi_ap.yaml` (a setup Wi-Fi opened with the
-device's local password), `improv_ble.yaml` (provisioning from a phone). See
-[Modules](#modules) and [What each module publishes](#what-each-module-publishes).
+**None of it can be taken away.** The `ciotcfg` component checks the final merged configuration, so a
+`!remove`, a substitution, or a mapping that replaces one of the SDK's lists is refused by `esphome
+config` with every problem named. Write `on_connect`, `on_json_message` and `on_safe_mode` as **lists**
+to add to the SDK's own. `components/ciotcfg/mandatory.py` is the exact list and `tests/mandatory/`
+has one refused example of each.
+
+Add a module only for a capability the device needs, such as `improv_ble.yaml` (provisioning from a
+phone) or `serial_api.yaml`. See [Modules](#modules) and
+[What each module publishes](#what-each-module-publishes).
 
 ## This repository is public — nothing secret may ever be committed
 
@@ -207,11 +206,10 @@ Either way the captive-portal network **replaces** the configured slots rather t
 
 ### Improv — provisioning over the cable, and over BLE
 
-Three optional modules provision Wi-Fi on a device that has none: `modules/improv_serial.yaml`
-([Improv](https://www.improv-wifi.com/) over the USB cable), `modules/improv_ble.yaml` (Improv over
-Bluetooth LE) and `modules/wifi_ap.yaml` (a fallback access point with a captive portal). They answer
-different moments, and a device may import any combination — see
-`tests/validate/improv_serial_and_ble.yaml`.
+Three modules provision Wi-Fi on a device that has none. `modules/required.yaml` loads two:
+`modules/improv_serial.yaml` ([Improv](https://www.improv-wifi.com/) over the USB cable) and
+`modules/wifi_ap.yaml` (a fallback access point with a captive portal). `modules/improv_ble.yaml`
+(Improv over Bluetooth LE) is optional — see `tests/validate/improv_serial_and_ble.yaml`.
 
 | | reaches the device | good for | grants whoever reaches it |
 |---|---|---|---|
@@ -220,7 +218,7 @@ different moments, and a device may import any combination — see
 | `wifi_ap` | its own fallback AP, from anything with Wi-Fi | the field, months later, no cable | Wi-Fi credentials **and a firmware upload** |
 
 **The criotive platform's flashing tool provisions over `improv_serial`**, right after it writes the
-image, which is why the recommended bundle imports it and nothing else.
+image. The setup Wi-Fi is for the months after, when the network changed and nobody has a cable.
 
 **The setup Wi-Fi opens with the device's local password**, the one its dashboard uses: it arrives in
 the `ciotcfg` record or in the `dashboard_password` command, and nothing is compiled in. ESPHome's
@@ -260,9 +258,8 @@ native one), not on the **UART** port's USB-UART bridge. A board wired only thro
 `improv_serial` on an S3 whose console is `USB_CDC`.
 
 **On `hds_v1_1`, the console and SW1 are the same pin.** Both own GPIO1, and this one fails
-*silently*: the config validates, the board boots, and Improv never answers. Set
-`hds_v1_1_sw1_enabled: false` on that board. `hds_v1_0` has no SW1 and needs nothing.
-`tests/validate/improv_serial_hds_v1_1.yaml` is the fixture for exactly this trade.
+*silently*: the board boots, and Improv never answers. So `hds_v1_1_sw1_enabled` is `false` by default,
+and `ciotcfg` refuses `true`. `hds_v1_0` has no SW1 and needs nothing.
 
 **`improv_ble` pins `authorizer: none`**, so any phone in range may give Wi-Fi credentials to a
 device that has none — nothing more, unlike the fallback AP — and it is the only
@@ -815,6 +812,9 @@ restructuring the others.
 
 ### Shared modules
 
+- `required.yaml` — everything a device must have: `core`, `ciotcfg`, `wifi`, `criotive_mqtt`, `ota`,
+  `improv_serial`, `web_server`, `wifi_ap`, `controls` and `diagnostics`, and a 60 s task watchdog.
+  Import it instead of listing them.
 - `core.yaml` — substitution contract, `esphome:`, device identity, firmware_version, boot counter,
   `preferences`, `logger`, `time`/sntp. Mandatory for every device; imports no other module. It
   publishes `firmware_version` and increments `boots` from `sdk_boot` at setup, and MQTT re-sends
@@ -1022,8 +1022,8 @@ the entities themselves stay in the device's own config.
 
   **The pins are required, with no default.** `serial_api_tx_pin` and `serial_api_rx_pin` have no
   pair that is free on every room: CAN takes GPIO3 on `hds_v1_1` and SW1 takes GPIO1. The board's
-  USB port (`"1"`/`"3"`) is a legal choice when SW1 is disabled, the room has no CAN, the logger's
-  console stays off and `improv_serial.yaml` is not imported; a slot pair costs none of those.
+  USB port (`"1"`/`"3"`) belongs to `improv_serial.yaml`, so a device with `modules/required.yaml` uses
+  a slot pair; without it, the port also needs SW1 disabled, no CAN and the logger's console off.
   `esphome config` rejects each conflict, in the component itself, so a room importing the module
   by URL is checked too.
 
@@ -1109,7 +1109,7 @@ exactly one hardware module. The ESP32-only scope excludes the `mr60bha2dev`, `r
 
 - `hds_v1_0.yaml` — CAN termination resistor on GPIO12.
 - `hds_v1_1.yaml` — the CAN termination resistor on GPIO12, and the on-board SW1 button on GPIO1
-  gated by the compile-time `hds_v1_1_sw1_enabled` flag (default `true`; see "SW1 / GPIO1" below).
+  gated by the compile-time `hds_v1_1_sw1_enabled` flag (default `false`; see "SW1 / GPIO1" below).
 
 **CAN termination — `can_resistor_status`.** `hds_v1_0` and `hds_v1_1` carry the CAN bus
 termination resistor and own an optional `can_resistor_status` substitution (default `ALWAYS_ON`)
@@ -1139,7 +1139,7 @@ The v1.1 board has an on-board push button, **SW1**, on **GPIO1** — which is t
 console goes silent** on that board. Raising `logger_baud_rate` does **not** change that — SW1 owns
 GPIO1 for as long as its `binary_sensor` exists, so the baud rate is not the opt-out. Because the
 trade-off must be a deliberate choice, SW1 is wired in the board file behind a single flag,
-**`hds_v1_1_sw1_enabled`** (default `true`), so the board stays **one YAML file** — the product
+**`hds_v1_1_sw1_enabled`** (default `false`), so the board stays **one YAML file** — the product
 requirement is exactly one file per hardware.
 
 The flag works through ESPHome's `!remove`: SW1 is declared with a stable `id: sw1_button`, and a
@@ -1161,17 +1161,17 @@ Pick **one** in the device's own config:
 
 | Goal | `hds_v1_1_sw1_enabled` | `logger_baud_rate` | `controls.yaml` |
 |---|---|---|---|
-| **normal device** | `true` (default) | `0` (default — console off) | required |
-| **reading serial logs** | `false` (or `"false"` / `"0"` / `""`) | a real rate, e.g. `115200` | not needed |
+| **criotive device** (`modules/required.yaml`) | `false` (default) | raised to `115200` by `improv_serial.yaml` | included |
+| **the button instead of the USB console**, without `ciotcfg` | `true` | `0` (console off) | required |
 
-- In the **normal** row SW1 works and the console is off, because GPIO1 (U0TXD) is taken by the
-  button. `controls.yaml` is required because SW1's `on_click` presses `button_restart` on a short
-  click and `button_factory` on longer holds, both owned by `controls.yaml` by id.
-- In the **reading serial logs** row SW1 is removed, GPIO1 stays on the UART and the console prints.
-  A device sets `hds_v1_1_sw1_enabled: false` **plus** a real `logger_baud_rate`.
+- In the first row GPIO1 (U0TXD) stays on the USB console, which Wi-Fi setup over the cable needs. A
+  short press of the button does nothing; restart and factory reset are on the platform and the
+  dashboard.
+- In the second row SW1 works and the console is off. `controls.yaml` is required because SW1's
+  `on_click` presses `button_restart` on a short click and `button_factory` on longer holds, both owned
+  by `controls.yaml` by id.
 
-Both rows are covered by validate fixtures: `hds_v1_1_sw1.yaml` (enabled, the default) and
-`hds_v1_1_sw1_disabled.yaml` (disabled, console on, and no `controls.yaml`).
+Both rows are covered by validate fixtures: `hds_v1_1.yaml` and `hds_v1_1_sw1.yaml`.
 
 One footgun to know:
 

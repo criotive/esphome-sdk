@@ -1,0 +1,6 @@
+# expect: platform's commands are not received
+mqtt:
+  on_json_message: !remove
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

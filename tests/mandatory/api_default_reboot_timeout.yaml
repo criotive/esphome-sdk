@@ -1,0 +1,5 @@
+# expect: api: reboot_timeout` is not 0s
+api:
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

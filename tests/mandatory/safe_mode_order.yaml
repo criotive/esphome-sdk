@@ -1,0 +1,6 @@
+# expect: safe_mode: setup_priority` is set
+safe_mode:
+  setup_priority: 0
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

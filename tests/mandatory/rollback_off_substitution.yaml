@@ -1,0 +1,6 @@
+# expect: rollback of a bad update is off
+substitutions:
+  ota_rollback: "false"
+
+packages:
+  device: !include ../validate/hds_v1_0.yaml

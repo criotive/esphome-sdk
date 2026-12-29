@@ -1,0 +1,7 @@
+# expect: confirms an update before it reached the server
+safe_mode:
+  boot_is_good_after: 10s
+  boot_is_good_on_shutdown: true
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

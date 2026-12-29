@@ -1,9 +1,6 @@
-# Fixture: hds_v1_1 with SW1 DISABLED and the serial console ON -- the second row of the README's
-# "Pick one" table, and the path that had no coverage. It omits controls.yaml deliberately: with SW1
-# removed nothing references button_restart / button_factory, which is exactly the README's claim.
-# The flag is a quoted string here on purpose -- a consumer passing substitutions programmatically
-# (ESPHome's own `-s` always yields strings) cannot produce a YAML boolean. Sibling:
-# hds_v1_1_sw1.yaml, which exercises the enabled default.
+# Fixture: hds_v1_1 with SW1 disabled by a quoted string on purpose: a consumer passing substitutions
+# programmatically (ESPHome's own `-s` always yields strings) cannot produce a YAML boolean.
+# Siblings: hds_v1_1.yaml (a boolean) and hds_v1_1_sw1.yaml (enabled).
 substitutions:
   device_name: hds-v1-1-sw1-off-testdev
   firmware_version: "0.0.0-test"
@@ -19,13 +16,5 @@ packages:
     ref: __SDK_REF__
     files:
       - path: hardware/hds_v1_1.yaml
-      - path: modules/core.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/wifi.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/criotive_mqtt.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ciotcfg.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ota.yaml
+      - path: modules/required.yaml
         vars: {sdk_ref: __SDK_REF__}

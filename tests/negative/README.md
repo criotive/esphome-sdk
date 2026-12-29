@@ -21,6 +21,9 @@ Two kinds of rule live here:
   fetches the component over git, and so does `core.yaml` (for `sdk_boot`) — a fixture that failed
   on an unreachable ref would pass this suite while proving nothing.
 
+What `ciotcfg` refuses once `modules/required.yaml` is imported needs the SDK's components fetched, so
+those cases live in `tests/mandatory/`, checked by `scripts/check-mandatory.sh`.
+
 Unlike the positive fixtures in `tests/validate/`, these import the modules with a **local
 `!include`** (`../../modules/*.yaml`) rather than the GitHub `packages:` path. That keeps them
 hermetic — they exercise the contract with no network fetch and no `__SDK_REF__` materialization, so

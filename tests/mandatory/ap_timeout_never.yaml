@@ -1,0 +1,7 @@
+# expect: wifi: ap` was changed
+wifi:
+  ap:
+    ap_timeout: 0s
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

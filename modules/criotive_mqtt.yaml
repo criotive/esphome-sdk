@@ -2,9 +2,8 @@ substitutions:
   # Never reboot solely because MQTT is unavailable.
   mqtt_reboot_timeout: 0s
   # On criotive's mounted listeners the device subscribes to the bare topic and
-  # the broker scopes it under the cloud id. Brokers without a mountpoint can
-  # override this with a device-prefixed topic for bench testing. Mirrors
-  # location_system_command_topic, which is the same topic for the same reason.
+  # the broker scopes it under the cloud id. ciotcfg refuses any other topic.
+  # Mirrors location_system_command_topic, which is the same topic.
   mqtt_system_command_topic: command
   mqtt_discovery: "true"
   # Also defaulted in location.yaml, which predates this module answering fetch_location; both
@@ -71,7 +70,9 @@ mqtt:
   # check-offline-survival.sh refuses. What each command DOES lives in the module
   # that owns it.
   on_json_message:
-    - topic: ${mqtt_system_command_topic}
+    # ciotcfg refuses a configuration without this id: a mapping-form `on_json_message` drops the list.
+    - automation_id: sdk_mqtt_command
+      topic: ${mqtt_system_command_topic}
       # The platform publishes at QoS 1 and ESPHome's default here is 0. A
       # subscription at 0 lets the broker downgrade delivery, so a command would
       # be dropped on a weak link with nothing to show for it: the platform
@@ -113,7 +114,8 @@ mqtt:
                   #endif
 
   on_connect:
-    - then:
+    - automation_id: sdk_mqtt_confirm
+      then:
         - delay: 2s
         - lambda: |-
             // Rollback confirmation is available only with ESP-IDF.

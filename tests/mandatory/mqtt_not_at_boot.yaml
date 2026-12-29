@@ -1,0 +1,6 @@
+# expect: mqtt: enable_on_boot` is off
+mqtt:
+  enable_on_boot: false
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

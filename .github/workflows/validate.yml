@@ -104,6 +104,11 @@ jobs:
           bash scripts/check-negative.sh --self-test
           bash scripts/check-negative.sh
 
+      - name: Mandatory gate (every way to take a mandatory part away is refused, by name)
+        run: |
+          bash scripts/check-mandatory.sh --self-test
+          bash scripts/check-mandatory.sh
+
       - name: Serial API pin-contract gate (required pins + component pin-conflict rule, by error text)
         run: |
           bash scripts/check-serial-api-pins.sh --self-test

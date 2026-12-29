@@ -1,0 +1,8 @@
+# expect: return to the previous firmware after a boot loop is gone
+safe_mode:
+  on_safe_mode:
+    then:
+      - logger.log: "safe mode"
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

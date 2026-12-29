@@ -1,0 +1,55 @@
+# Fixture: what a device may add to the mandatory include without being refused: list-form MQTT
+# automations beside the SDK's, compiled networks, dashboard groups, a password-protected native OTA
+# port, the dashboard's own update page, and an expander's channel 1, which is not the console's GPIO1.
+substitutions:
+  device_name: additions-testdev
+  firmware_version: "0.0.0-test"
+  wifi_ssid: test-ssid
+  wifi_password: test-wifi-password
+  ota_password: test-ota-password
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+mqtt:
+  on_connect:
+    - then:
+        - logger.log: "connected"
+  on_json_message:
+    - topic: room/state
+      then:
+        - logger.log: "room state"
+
+ota:
+  - platform: web_server
+
+web_server:
+  sorting_groups:
+    - id: group_room
+      name: "Room"
+
+i2c:
+
+tca8418:
+  id: expander
+
+binary_sensor:
+  - platform: gpio
+    name: "Door"
+    pin:
+      tca8418: expander
+      number: 1
+      mode:
+        input: true
+
+packages:
+  criotive:
+    url: https://github.com/criotive/esphome-sdk
+    ref: __SDK_REF__
+    files:
+      - path: modules/required.yaml
+        vars: {sdk_ref: __SDK_REF__}
+      - path: modules/tca8418.yaml
+        vars: {sdk_ref: __SDK_REF__}

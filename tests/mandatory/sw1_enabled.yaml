@@ -1,0 +1,6 @@
+# expect: a button holds GPIO1
+substitutions:
+  hds_v1_1_sw1_enabled: "true"
+
+packages:
+  device: !include ../validate/hds_v1_1_sw1_disabled.yaml

@@ -223,6 +223,11 @@ jobs:
           bash scripts/materialize-sdk-ref.sh "${{ github.sha }}"
           bash scripts/check-setup-wifi-lock.sh tests/validate/web_server.yaml
 
+      - name: Mandatory gate (every way to take a mandatory part away is refused, by name)
+        run: |
+          bash scripts/check-mandatory.sh --self-test
+          bash scripts/check-mandatory.sh
+
   release:
     needs: [discover, compile, negative, gates]
     # A compile skipped because the push selected no fixture still maintains the release PR.

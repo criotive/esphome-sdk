@@ -1,0 +1,6 @@
+# expect: http_request: watchdog_timeout` is below 60s
+http_request:
+  watchdog_timeout: 15s
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

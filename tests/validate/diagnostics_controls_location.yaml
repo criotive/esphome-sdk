@@ -1,7 +1,5 @@
-# Fixture: core + diagnostics + controls + location must validate with no duplicate ids. wifi is
-# imported because google_location declares DEPENDENCIES = ["wifi"], and criotive_mqtt (with the
-# ciotcfg it reads its broker from and the ota it dispatches updates to) because it owns the
-# google_location sensor location's button presses — not as extra scope.
+# Fixture: the mandatory include + location must validate with no duplicate ids: location's button
+# presses the google_location sensor that criotive_mqtt owns.
 substitutions:
   device_name: diag-ctl-loc-testdev
   firmware_version: "0.0.0-test"
@@ -18,19 +16,7 @@ packages:
     url: https://github.com/criotive/esphome-sdk
     ref: __SDK_REF__
     files:
-      - path: modules/core.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/wifi.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/criotive_mqtt.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ciotcfg.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ota.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/diagnostics.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/controls.yaml
+      - path: modules/required.yaml
         vars: {sdk_ref: __SDK_REF__}
       - path: modules/location.yaml
         vars: {sdk_ref: __SDK_REF__}

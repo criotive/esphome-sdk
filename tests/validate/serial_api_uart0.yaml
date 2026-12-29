@@ -1,6 +1,7 @@
 # The serial API on UART0 (GPIO1/GPIO3), the board's USB port: SW1 disabled, the logger's console
 # off (core.yaml's default) and no improv_serial or canbus, so the pin-conflict rule passes. Without
-# improv_serial, Wi-Fi comes from a station slot. The flag is a quoted string because substitutions
+# improv_serial, Wi-Fi comes from a station slot, and without ciotcfg, which requires improv_serial:
+# a criotive device puts the serial API on a slot pair (serial_api_slot_uart.yaml). The flag is a quoted string because substitutions
 # passed with `-s` always arrive as strings.
 substitutions:
   device_name: serial-api-uart0-testdev
@@ -18,8 +19,6 @@ packages:
     files:
       - path: hardware/hds_v1_1.yaml
       - path: modules/core.yaml
-        vars: {sdk_ref: __SDK_REF__}
-      - path: modules/ciotcfg.yaml
         vars: {sdk_ref: __SDK_REF__}
       - path: modules/wifi.yaml
         vars: {sdk_ref: __SDK_REF__}

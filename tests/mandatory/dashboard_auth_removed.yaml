@@ -1,0 +1,5 @@
+# expect: dashboard_auth` is gone
+dashboard_auth: !remove
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

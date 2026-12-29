@@ -1,0 +1,8 @@
+# expect: update is never confirmed
+mqtt:
+  on_connect:
+    then:
+      - logger.log: "connected"
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml

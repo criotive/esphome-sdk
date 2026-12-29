@@ -1,0 +1,6 @@
+# expect: improv_serial` sets setup_priority
+improv_serial:
+  setup_priority: 900
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml
