@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.9.0](https://github.com/criotive/esphome-sdk/compare/v0.8.0...v0.9.0) (2026-12-29)
+
+
+### ⚠ BREAKING CHANGES
+
+* **ciotcfg:** a configuration that imports ciotcfg without the rest of modules/required.yaml is refused, and hds_v1_1_sw1_enabled defaults to false because SW1 shares GPIO1 with the USB console. The serial API on the board's USB port is no longer possible beside ciotcfg: use a slot pair.
+* **wifi:** wifi_ap.yaml no longer reads wifi_ap_password; remove it. ESPHome 2026.10.0 or later is required.
+
+### Features
+
+* **ciotcfg:** load everything a device must have with one include ([72b5be3](https://github.com/criotive/esphome-sdk/commit/72b5be39c146532b4b1033af82f5d0a99aa29627))
+* **wifi:** open the setup access point with the device's local password ([52e8f2b](https://github.com/criotive/esphome-sdk/commit/52e8f2b48e2ec911b3f0d51da46bde42ca37a56f))
+
+
+### Bug Fixes
+
+* **core:** require ESPHome 2026.11.0, which tries every known network ([867f5c4](https://github.com/criotive/esphome-sdk/commit/867f5c410e2b601d9fb7c58b668e8e19c8fe6271))
+* **core:** require ESPHome 2026.11.0, which tries every known network ([973a392](https://github.com/criotive/esphome-sdk/commit/973a392c5eb73cf20e65af62cf2e9394de7b481e))
+* **debug-logs:** never print a Wi-Fi password at any log level ([ef7d638](https://github.com/criotive/esphome-sdk/commit/ef7d638d88c61dc1c912bc7a97d24e8c94e4be4d))
+* **wifi:** keep every network the device knows ([2032058](https://github.com/criotive/esphome-sdk/commit/203205815e5ae92fd3093bbb3d01774d612887ec))
+* **wifi:** keep every network the device knows ([8fbdd05](https://github.com/criotive/esphome-sdk/commit/8fbdd05059bf0ff66b9ec6960ccea1ab3efcfabc)), closes [#76](https://github.com/criotive/esphome-sdk/issues/76)
+
 ## [0.8.0](https://github.com/criotive/esphome-sdk/compare/v0.7.3...v0.8.0) (2026-12-22)
 
 
