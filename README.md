@@ -189,7 +189,8 @@ exact build when networks are compiled in, saves it before trying it, and drops 
 
 | Network | Kept | Tried |
 |---|---|---|
-| the last one that worked | across restarts and updates, under ESPHome's own constant key, so an older firmware finds it after a rollback | first |
+| the current one: the last typed, or the last through which the device reached the platform | across restarts and updates, under ESPHome's own constant key, so an older firmware finds it after a rollback | first |
+| the platform's list, up to 20 | across restarts and updates, until the device is flashed with another `ciotcfg` record | next |
 | typed at the device: the last 10 that worked | across restarts and updates | next |
 | compiled in, the slots above | in the image | last |
 
@@ -202,7 +203,35 @@ them for as long as it takes.
 - A typed network enters the list only once the device has joined it. A new password for a name takes
   the place of the old one.
 - A device that knows no other network keeps trying the typed one.
-- A factory reset erases the typed ones. The compiled ones stay.
+- Two passwords for one name take turns of 30 seconds, the current one first.
+- A new list never disconnects a device. A network it drops, or gives another password, stays as the
+  current one of the devices that use it until they reach the platform through another.
+- A factory reset erases the typed ones and the pushed list. The compiled ones stay, and so does the
+  list written with the last flash.
+
+**The platform's list and its changes of network** come on the `command` topic:
+
+```json
+{"command":"wifi_networks","version":42,"networks":[{"ssid":"Main","password":"..."},{"ssid":"Open"}]}
+{"command":"wifi_switch","operation":7,"version":42,"ssid":"Main"}
+{"command":"wifi_switch","operation":8,"ssid":"Only here","password":"..."}
+```
+
+The `ciotcfg` record may carry the same list, as `wifiNetworks` and `wifiNetworksVersion`. A list is taken
+whole or not at all: up to 20 different names of 1 to 32 bytes, each with a password of 8 to 63 bytes or
+none.
+
+`wifi_switch` takes a network of the list, when the device has that `version` of it, or with a `password`
+(empty for an open one) a network for this device only. It is tried alone: 30 seconds to connect, and 60
+more to reach the platform. If it does not work, the previous networks come back, also after a restart in
+the middle. It is refused during a firmware update. `operation` only grows: a number that is not higher
+than the last one is a repeated delivery, which is answered and not executed.
+
+| Entity | Value |
+|---|---|
+| `system_wifi_networks_version` | the version of the list in use, `0` for none |
+| `system_wifi_switch_result` | the last `operation` × 10 + its result: `1` worked, `2` did not connect, `3` connected but did not reach the platform, `4` refused. `0` before the first one |
+| `system_bluetooth_setup` | `1` when the firmware takes a Wi-Fi network over Bluetooth, `0` when it does not |
 
 ### Improv — provisioning over the cable, and over BLE
 
@@ -827,7 +856,8 @@ restructuring the others.
   `improv_ble.yaml` or `wifi_ap.yaml`.
 - `wifi_ap.yaml` — the setup Wi-Fi (`criotive - <device_name>`) and its captive portal, up after 30 s
   without a network. Opens with the local password, stays locked without one, and keeps every network
-  typed at the device beside the compiled ones. Publishes its name as `system_setup_network`; see **Improv**.
+  the device knows: the platform's, the typed and the compiled ones. Publishes its name as
+  `system_setup_network`; see **Improv**, and **No network replaces another** for the other three entities.
 - `web_server.yaml` — the ESPHome dashboard on port 80, always on, at `http://<device ip>/`, with no
   log console. Always behind digest auth, user `admin`: the password comes from the `ciotcfg` record
   (`dashboardPassword`, `dashboardPasswordGeneration`) or from the `dashboard_password` system
@@ -838,12 +868,11 @@ restructuring the others.
   `wifi_ap.yaml` the captive portal keeps the access point to itself, and the portal's `/update`
   needs the dashboard password once one is set.
 - `criotive_mqtt.yaml` — mqtt client, birth / last-will / shutdown messages, `on_connect`, and the
-  system `command` subscription that dispatches the `ota`, `logs` and `dashboard_password`
-  commands, ESPHome's discover message (`esphome/discover/<name>`: name, ip, mac) on connect, and
-  `google_location`, so every
-  device answers the platform's `{"command":"fetch_location"}`: it retains ESPHome's full connection
-  scan and publishes up to ten of its access points on `<topic_prefix>/telemetry` as
-  `location_parameters`. `location_system_command_topic` can override the bare command topic for a
+  system `command` subscription that dispatches the `ota`, `logs`, `dashboard_password`, `wifi_networks`
+  and `wifi_switch` commands, ESPHome's discover message (`esphome/discover/<name>`: name, ip, mac) on
+  connect, and `google_location`, so every device answers the platform's
+  `{"command":"fetch_location"}`: it retains ESPHome's full connection scan and publishes up to ten of
+  its access points on `<topic_prefix>/telemetry` as `location_parameters`. `location_system_command_topic` can override the bare command topic for a
   broker without a listener mountpoint. Needs `ota.yaml` and `ciotcfg.yaml`.
 - `ota.yaml` — `safe_mode`, the `http_request` OTA platform, the native ESPHome OTA platform only when
   `ota_password` is set, `ota_status`, `script_ota_from_command`, the rollback watchdog, System
@@ -892,6 +921,10 @@ the MQTT component `sensor`, not `text_sensor`. An `internal: true` entity publi
 | `wifi.yaml` | WiFi Connected BSSID | text_sensor (`sensor`) | `wifi_connected_bssid` |
 | `wifi.yaml` | WiFi Mac Address | text_sensor (`sensor`) | `wifi_mac_address` |
 | `wifi.yaml` | WiFi Signal Sensor | sensor | `wifi_signal_sensor` |
+| `wifi_ap.yaml` | System Setup Network | text_sensor (`sensor`) | `system_setup_network` |
+| `wifi_ap.yaml` | System WiFi Networks Version | sensor | `system_wifi_networks_version` |
+| `wifi_ap.yaml` | System WiFi Switch Result | sensor | `system_wifi_switch_result` |
+| `wifi_ap.yaml` | System Bluetooth Setup | sensor | `system_bluetooth_setup` |
 | `ota.yaml` | OTA status | text_sensor (`sensor`) | `ota_status` |
 | `ota.yaml` | System Rollback | button (`ack_button`) | `system_rollback` |
 | `ota.yaml` | System Rollback Target | text_sensor (`sensor`) | `system_rollback_target` |
@@ -903,9 +936,9 @@ the MQTT component `sensor`, not `text_sensor`. An `internal: true` entity publi
 | `location.yaml` | Location Request | button (`ack_button`) | `location_request` |
 | `deep_sleep.yaml` | Stay Awake | switch | `stay_awake` |
 
-`ciotcfg.yaml`, `wifi_ap.yaml`, `criotive_mqtt.yaml`, `improv_serial.yaml`, `improv_ble.yaml`
-and the driver modules (`ack_button`, `linear_motor`, `medeawiz`, `phone`, `tca8418`) publish no entity
-of their own. `criotive_mqtt.yaml`'s `Google location` text sensor is internal; its result arrives as
+`ciotcfg.yaml`, `criotive_mqtt.yaml`, `improv_serial.yaml`, `improv_ble.yaml` and the driver modules
+(`ack_button`, `linear_motor`, `medeawiz`, `phone`, `tca8418`) publish no entity of their own.
+`criotive_mqtt.yaml`'s `Google location` text sensor is internal; its result arrives as
 `location_parameters` on `<topic_prefix>/telemetry`.
 
 A device's own entity whose object_id equals one of these collides with it. Wi-Fi signal and boot

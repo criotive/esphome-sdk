@@ -3,21 +3,34 @@
 #include <cstdint>
 #include <vector>
 
-#include "typed_networks.h"
+#include "networks.h"
+#include "wifi_change.h"
 
+#include "esphome/components/json/json_util.h"
+#include "esphome/components/sensor/sensor.h"
 #include "esphome/components/text_sensor/text_sensor.h"
 #include "esphome/components/wifi/wifi_component.h"
 #include "esphome/core/component.h"
+#include "esphome/core/defines.h"
 #include "esphome/core/preferences.h"
+
+#ifdef USE_OTA_STATE_LISTENER
+#include "esphome/components/ota/ota_backend.h"
+#endif
 
 namespace esphome::setup_wifi {
 
-/// Python reserves this many places in ESPHome's list, plus one for the current network.
-static constexpr size_t MAX_TYPED_NETWORKS = 10;
-
-class SetupWifi : public Component {
+class SetupWifi : public Component
+#ifdef USE_OTA_STATE_LISTENER
+    ,
+                  public ota::OTAGlobalStateListener
+#endif
+{
  public:
   void set_network_sensor(text_sensor::TextSensor *sensor) { this->network_sensor_ = sensor; }
+  void set_networks_version_sensor(sensor::Sensor *sensor) { this->version_sensor_ = sensor; }
+  void set_change_sensor(sensor::Sensor *sensor) { this->change_sensor_ = sensor; }
+  void set_bluetooth_sensor(sensor::Sensor *sensor) { this->bluetooth_sensor_ = sensor; }
 
   /// A random password for this boot. Called from the generated code, so it also holds in safe mode.
   void lock();
@@ -27,32 +40,76 @@ class SetupWifi : public Component {
   /// Just before Wi-Fi starts.
   float get_setup_priority() const override { return setup_priority::WIFI + 1.0f; }
 
+  /// The platform's `wifi_networks` and `wifi_switch`. `updating`: an update is about to start.
+  void on_command(JsonObjectConst command, bool updating);
+
+#ifdef USE_OTA_STATE_LISTENER
+  void on_ota_global_state(ota::OTAState state, float progress, uint8_t error, ota::OTAComponent *component) override;
+#endif
+
  protected:
   void open_();
   void name_network_();
+
   void load_networks_();
+  void load_saved_();
+  void take_list_(JsonObjectConst command);
+  void change_network_(JsonObjectConst command, bool updating);
+
   void check_networks_();
-  /// Records the network the device is connected through. False when it was already the current one.
-  bool remember_(const wifi::SavedWifiSettings &joined);
-  bool is_compiled_(const wifi::SavedWifiSettings &network) const;
-  bool in_use_() const;
+  /// False when no change is running, or somebody typed another network meanwhile.
+  bool follow_change_();
+  void end_change_(ChangeResult result);
+  void store_change_();
+  bool is_updating_() const;
+
+  /// Records the network the device is connected to.
+  void remember_connection_();
+  void store_networks_();
+  /// ESPHome leaves a network that was just typed alone in its list. Empty when it holds ours.
+  Network typed_now_() const;
+  bool is_loaded_() const;
+  wifi::WiFiAP to_ap_(const Network &network) const;
+  std::vector<wifi::WiFiAP> known_aps_() const;
   void use_known_networks_();
+  void next_passwords_();
 
   text_sensor::TextSensor *network_sensor_{nullptr};
+  sensor::Sensor *version_sensor_{nullptr};
+  sensor::Sensor *change_sensor_{nullptr};
+  sensor::Sensor *bluetooth_sensor_{nullptr};
+
   std::vector<wifi::WiFiAP> compiled_;
-  TypedNetworks<wifi::SavedWifiSettings, MAX_TYPED_NETWORKS> typed_{};
-  /// The last network that worked, typed or compiled in.
-  wifi::SavedWifiSettings current_{};
-  /// Typed now, and alone in ESPHome's list until it connects or its time ends.
-  wifi::SavedWifiSettings trial_{};
-  wifi::SavedWifiSettings first_known_{};
+  DeviceNetworks networks_;
+  uint32_t saved_version_{0};
+  uint32_t record_crc_{0};
+  ESPPreferenceObject saved_slot_;
   ESPPreferenceObject typed_slot_;
   ESPPreferenceObject current_slot_;
   ESPPreferenceObject untried_slot_;
-  size_t known_count_{0};
-  uint32_t trial_started_{0};
-  bool trying_{false};
+  ESPPreferenceObject change_slot_;
+
+  TypedTrial trial_;
+  WifiChange change_;
+  Network target_{};
+  bool target_typed_{false};
+  uint32_t mqtt_connections_{0};
+  uint32_t connections_before_{0};
+
+  /// What we last put in ESPHome's list.
+  size_t loaded_count_{0};
+  Network loaded_first_{};
+  uint32_t loaded_at_{0};
+  size_t turn_{0};
+  bool takes_turns_{false};
+  /// The networks changed since then. ESPHome's list waits for the connection to end.
+  bool stale_{false};
+
+  uint32_t update_seen_at_{0};
+  bool update_seen_{false};
   bool open_with_password_{false};
 };
+
+extern SetupWifi *global_setup_wifi;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
 
 }  // namespace esphome::setup_wifi

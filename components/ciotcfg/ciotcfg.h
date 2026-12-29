@@ -7,9 +7,15 @@
 #include "esphome/components/json/json_util.h"
 #include "esphome/core/component.h"
 
+#ifdef USE_SETUP_WIFI
+#include "esphome/components/setup_wifi/network_list.h"
+#endif
+
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace esphome::ciotcfg {
 
@@ -49,11 +55,19 @@ class CiotCfg : public Component {
   /// The optional local dashboard password; generation 0 when the record carries none.
   const std::string &dashboard_password() const { return this->dashboard_password_; }
   uint32_t dashboard_password_generation() const { return this->dashboard_password_generation_; }
+#ifdef USE_SETUP_WIFI
+  /// The platform's Wi-Fi networks as of the last flash; version 0 when the record carries none.
+  std::vector<setup_wifi::Network> take_wifi_networks() { return std::move(this->wifi_networks_); }
+  uint32_t wifi_networks_version() const { return this->wifi_networks_version_; }
+#endif
 
  protected:
   bool load_();
   bool apply_(const uint8_t *payload, size_t length);
   void load_dashboard_password_(JsonObject root);
+#ifdef USE_SETUP_WIFI
+  void load_wifi_networks_(JsonObject root);
+#endif
 
   std::string client_id_;
   std::string host_;
@@ -63,6 +77,10 @@ class CiotCfg : public Component {
   uint32_t record_crc_{0};
   std::string dashboard_password_;
   uint32_t dashboard_password_generation_{0};
+#ifdef USE_SETUP_WIFI
+  std::vector<setup_wifi::Network> wifi_networks_;
+  uint32_t wifi_networks_version_{0};
+#endif
 };
 
 extern CiotCfg *global_ciotcfg;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)

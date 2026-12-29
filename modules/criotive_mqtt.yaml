@@ -112,6 +112,16 @@ mqtt:
                                                                         x["generation"].as<int>());
                   }
                   #endif
+        - if:
+            condition:
+              - lambda: 'return x["command"] == "wifi_networks" || x["command"] == "wifi_switch";'
+            then:
+              # setup_wifi owns them (wifi_ap.yaml). Never logged.
+              - lambda: |-
+                  #ifdef USE_SETUP_WIFI
+                  if (setup_wifi::global_setup_wifi != nullptr)
+                    setup_wifi::global_setup_wifi->on_command(x, id(script_ota_from_command).is_running());
+                  #endif
 
   on_connect:
     - automation_id: sdk_mqtt_confirm

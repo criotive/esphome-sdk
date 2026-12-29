@@ -19,7 +19,7 @@ _BOOT_IS_GOOD_MS = 330_000
 # refused until it is listed here.
 _OWNED_BLOCKS = {
     "captive_portal": {"id", "web_server_base_id", "compression"},
-    "setup_wifi": {"id", "network_sensor"},
+    "setup_wifi": {"id", "network_sensor", "networks_version_sensor", "change_sensor", "bluetooth_sensor"},
     "improv_serial": {"id"},
     "dashboard_auth": {"id", "web_server_id"},
     "local_password": {"id", "generation_sensor"},
@@ -112,6 +112,9 @@ def _network(full: Any) -> Iterator[str]:
             yield f"`{block}` sets {', '.join(extra)}: remove it"
     for block, key, name in (
         ("setup_wifi", "network_sensor", "System Setup Network"),
+        ("setup_wifi", "networks_version_sensor", "System WiFi Networks Version"),
+        ("setup_wifi", "change_sensor", "System WiFi Switch Result"),
+        ("setup_wifi", "bluetooth_sensor", "System Bluetooth Setup"),
         ("local_password", "generation_sensor", "System Dashboard Password Generation"),
     ):
         sensor = (full.get(block) or {}).get(key) or {}

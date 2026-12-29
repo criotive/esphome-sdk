@@ -6,7 +6,8 @@
 # nobody knows, and is set up over USB: ESPHome's captive_portal also accepts a firmware upload, and
 # an image uploaded that way can read the broker credentials in the ciotcfg partition.
 #
-# setup_wifi also keeps every network typed at the device, beside the compiled ones.
+# setup_wifi also keeps every network the device knows: the platform's list, the ones typed at the
+# device and the compiled ones. It carries out the platform's `wifi_networks` and `wifi_switch`.
 substitutions:
   # Never reboot solely because Wi-Fi is unavailable. Declared here as well as
   # in wifi.yaml because this module's `wifi:` block stands on its own.
@@ -36,4 +37,16 @@ setup_wifi:
   network_sensor:
     name: "System Setup Network"
     id: setup_network
+    entity_category: diagnostic
+  networks_version_sensor:
+    name: "System WiFi Networks Version"
+    id: system_wifi_networks_version
+    entity_category: diagnostic
+  change_sensor:
+    name: "System WiFi Switch Result"
+    id: system_wifi_switch_result
+    entity_category: diagnostic
+  bluetooth_sensor:
+    name: "System Bluetooth Setup"
+    id: system_bluetooth_setup
     entity_category: diagnostic

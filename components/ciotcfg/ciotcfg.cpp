@@ -198,6 +198,9 @@ bool CiotCfg::apply_(const uint8_t *payload, size_t length) {
     this->host_ = host;
     this->port_ = static_cast<uint16_t>(port);
     this->load_dashboard_password_(root);
+#ifdef USE_SETUP_WIFI
+    this->load_wifi_networks_(root);
+#endif
     return true;
   });
 
@@ -226,6 +229,21 @@ void CiotCfg::load_dashboard_password_(JsonObject root) {
   this->dashboard_password_ = password;
   this->dashboard_password_generation_ = static_cast<uint32_t>(generation);
 }
+
+#ifdef USE_SETUP_WIFI
+void CiotCfg::load_wifi_networks_(JsonObject root) {
+  // Optional, and never fatal, as the dashboard password.
+  if (root["wifiNetworks"].isNull())
+    return;
+  const uint32_t version = root["wifiNetworksVersion"] | 0U;
+  if (version == 0 || !setup_wifi::read_networks(root["wifiNetworks"], this->wifi_networks_)) {
+    ESP_LOGW(TAG, "record's Wi-Fi networks ignored: invalid list or version");
+    this->wifi_networks_.clear();
+    return;
+  }
+  this->wifi_networks_version_ = version;
+}
+#endif
 
 void CiotCfg::dump_config() {
   ESP_LOGCONFIG(TAG, "ciotcfg:");

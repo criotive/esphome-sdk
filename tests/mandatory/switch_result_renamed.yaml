@@ -1,0 +1,7 @@
+# expect: the platform reads it as System WiFi Switch Result
+setup_wifi:
+  change_sensor:
+    name: Last change
+
+packages:
+  device: !include ../validate/recommended_esp32dev.yaml
