@@ -51,6 +51,7 @@ class DebugLogs : public Component {
   void close();
 
  protected:
+  void set_level_(uint8_t level);
   uint8_t idle_level_() const;
   void follow_link_();
   void on_log_(const char *message, size_t length);

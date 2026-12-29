@@ -18,6 +18,20 @@ static const char *const TAG = "debug_logs";
 static const char *const LEVEL_NAMES[] = {"NONE", "ERROR", "WARN", "INFO", "CONFIG", "DEBUG", "VERBOSE", "VERY_VERBOSE"};
 static constexpr int LEVEL_COUNT = sizeof(LEVEL_NAMES) / sizeof(LEVEL_NAMES[0]);
 
+/// ESPHome sources that print Wi-Fi passwords, and the most verbose level at which they do not (ESPHome
+/// 2026.12.1). Wi-Fi prints the setup network's, which is also the dashboard's, when it raises it; that
+/// never happens in a window, which ends with the connection.
+struct PasswordSource {
+  const char *tag;
+  uint8_t quiet_max;
+  uint8_t window_max;
+};
+static const PasswordSource PASSWORD_SOURCES[] = {
+    {"wifi", ESPHOME_LOG_LEVEL_INFO, ESPHOME_LOG_LEVEL_DEBUG},
+    {"captive_portal", ESPHOME_LOG_LEVEL_WARN, ESPHOME_LOG_LEVEL_WARN},
+    {"improv_serial", ESPHOME_LOG_LEVEL_CONFIG, ESPHOME_LOG_LEVEL_CONFIG},
+};
+
 static int parse_level(const std::string &name) {
   for (int i = 0; i < LEVEL_COUNT; i++) {
     if (strcasecmp(name.c_str(), LEVEL_NAMES[i]) == 0)
@@ -33,7 +47,7 @@ void DebugLogs::setup() {
         static_cast<DebugLogs *>(self)->on_log_(message, length);
       });
 
-  logger::global_logger->set_log_level(this->idle_level_());
+  this->set_level_(this->idle_level_());
   this->set_interval("link", 1000, [this]() { this->follow_link_(); });
 }
 
@@ -43,6 +57,12 @@ void DebugLogs::dump_config() {
                 "  Compiled level: %s\n"
                 "  Connected level: %s",
                 LEVEL_NAMES[ESPHOME_LOG_LEVEL], LEVEL_NAMES[this->quiet_level_]);
+}
+
+void DebugLogs::set_level_(uint8_t level) {
+  logger::global_logger->set_log_level(level);
+  for (const auto &source : PASSWORD_SOURCES)
+    logger::global_logger->set_log_level(source.tag, std::min(level, this->open_ ? source.window_max : source.quiet_max));
 }
 
 uint8_t DebugLogs::idle_level_() const {
@@ -65,7 +85,7 @@ void DebugLogs::follow_link_() {
   }
 
   if (!this->open_)
-    logger::global_logger->set_log_level(this->idle_level_());
+    this->set_level_(this->idle_level_());
 }
 
 void DebugLogs::open(const std::string &level, int minutes) {
@@ -96,7 +116,7 @@ void DebugLogs::open(const std::string &level, int minutes) {
   this->dropped_ = 0;
   this->milli_lines_ = BURST_LINES * 1000;
   this->last_refill_ms_ = millis();
-  logger::global_logger->set_log_level(applied);
+  this->set_level_(applied);
 
   this->set_timeout("window", static_cast<uint32_t>(minutes) * 60 * 1000, [this]() { this->close(); });
   this->set_interval("dropped", 5000, [this]() { this->report_dropped_(); });
@@ -109,10 +129,11 @@ void DebugLogs::close() {
   this->cancel_timeout("window");
   this->cancel_interval("dropped");
   this->report_dropped_();
-  logger::global_logger->set_log_level(this->idle_level_());
-  if (this->open_)
-    this->publish_status_("debug logs off");
+  const bool was_open = this->open_;
   this->open_ = false;
+  this->set_level_(this->idle_level_());
+  if (was_open)
+    this->publish_status_("debug logs off");
 }
 
 void DebugLogs::on_log_(const char *message, size_t length) {
