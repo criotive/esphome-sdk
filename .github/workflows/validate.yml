@@ -148,8 +148,8 @@ jobs:
                       | [range(0; $f | length; 8) as $i | $f[$i:$i + 8] | join(" ")]' selected.txt)"
           echo "shards=${shards}" >>"$GITHUB_OUTPUT"
 
-  # The oldest ESPHome a consumer may pin (`min_version` in modules/core.yaml), on the fixture that
-  # builds every component tied to its Wi-Fi and web server internals. Nothing else compiles there.
+  # The oldest ESPHome a consumer may pin (`min_version` in modules/core.yaml), on the fixtures that
+  # build the components tied to its Wi-Fi, web server and Bluetooth internals. Nothing else compiles there.
   compile-minimum:
     needs: discover
     if: needs.discover.outputs.shards != '[]'
@@ -171,7 +171,7 @@ jobs:
 
       - run: bash scripts/materialize-sdk-ref.sh "${{ github.event.pull_request.head.sha }}"
 
-      - run: bash scripts/compile-fixtures.sh tests/validate/web_server.yaml
+      - run: bash scripts/compile-fixtures.sh tests/validate/web_server.yaml tests/validate/improv_ble.yaml
 
   compile:
     needs: discover
