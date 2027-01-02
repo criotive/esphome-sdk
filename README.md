@@ -304,13 +304,15 @@ air, in a service of its own beside Improv's:
 
 | `e62e2b3d-a0fc-4797-88e9-8c4fa40d2a3c` | | |
 |---|---|---|
-| `e62e2b3e-…` | read | the challenge: 16 random bytes, new on every connection and after every proof |
-| `e62e2b3f-…` | write | the proof, 32 bytes in as many pieces as needed: HMAC-SHA256, with the local password as the key, of `criotive-wifi-setup-v1` followed by the challenge |
+| `e62e2b3e-…` | read | the salt of the key, 16 random bytes, then the challenge: 16 random bytes, new on every connection and after every proof |
+| `e62e2b3f-…` | write | the proof, 32 bytes in as many pieces as needed: HMAC-SHA256 of `criotive-wifi-setup-v1` followed by the challenge. Its key is the local password through PBKDF2-HMAC-SHA256: that salt, 10000 iterations, 32 bytes |
 | `e62e2b40-…` | read, notify | `0` waiting, `1` accepted, `2` refused, `3` locked |
 
 - An accepted proof lets that connection, and no other, send one network within 10 s. Anything else is
   answered with Improv's *not authorized*.
 - Five refusals in a row lock it for one minute, whoever connects.
+- PBKDF2 is for whoever records a proof and tries passwords against it: each one costs them 10000 rounds, more
+  than on the setup Wi-Fi.
 - The network is tried for 30 s, as one typed in the portal. If it does not connect, the page is told so
   (*unable to connect*) and the networks known before come back at once.
 - The device is found by its name, of which 29 bytes fit in what Bluetooth announces.

@@ -1,11 +1,12 @@
 // Runs the Bluetooth permission and its on/off rule for test_bluetooth.py. One tab-separated command per
-// line, one answer per line. The "random" bytes count up from zero, and Python calculates the HMAC.
+// line, one answer per line. The "random" bytes count up from zero.
 #include <iostream>
 #include <iterator>
 #include <sstream>
 #include <string>
 #include <vector>
 
+#include "password_key.h"
 #include "power_rule.h"
 #include "wifi_permission.h"
 
@@ -32,19 +33,12 @@ static void count_up(uint8_t *bytes, size_t size) {
     bytes[i] = next++;
 }
 
-static void ask_python(const char *key, const uint8_t *message, size_t size, uint8_t *digest) {
-  std::cout << "hmac\t" << key << '\t' << to_hex(message, size) << std::endl;
-  std::string answer;
-  std::getline(std::cin, answer);
-  const auto bytes = from_hex(answer);
-  std::copy(bytes.begin(), bytes.end(), digest);
-}
-
 int main() {
   static const char *const PROOF[] = {"waiting", "accepted", "refused", "locked"};
   static const char *const WIFI[] = {"incomplete", "taken", "invalid", "not authorized"};
-  WifiPermission permission(count_up, ask_python);
+  WifiPermission permission(count_up);
   PowerRule power;
+  PasswordKey key(count_up);
   std::string line;
   while (std::getline(std::cin, line)) {
     std::istringstream stream(line);
@@ -58,11 +52,25 @@ int main() {
     } else if (word[0] == "disconnect") {
       permission.disconnected(number(1));
       std::cout << "ok";
-    } else if (word[0] == "proof") {  // connection, now, bytes, password
+    } else if (word[0] == "proof") {  // connection, now, bytes, key
       const auto bytes = from_hex(word.at(3));
-      const char *password = word.size() > 4 ? word[4].c_str() : nullptr;
-      std::cout << PROOF[static_cast<int>(permission.take_proof(number(1), bytes, password, number(2)))] << ' '
+      std::optional<PasswordKey::Key> proof_key;
+      if (word.size() > 4)
+        std::ranges::copy(from_hex(word[4]), proof_key.emplace().begin());
+      std::cout << PROOF[static_cast<int>(permission.take_proof(number(1), bytes, proof_key, number(2)))] << ' '
                 << to_hex(permission.challenge().data(), permission.challenge().size());
+    } else if (word[0] == "hmac") {  // key, message
+      const auto digest = bytes_of(ShortHmac(from_hex(word.at(1))).of(from_hex(word.size() > 2 ? word[2] : "")));
+      std::cout << to_hex(digest.data(), digest.size());
+    } else if (word[0] == "key") {  // password
+      key.start(word.at(1).c_str());
+      std::cout << to_hex(key.salt().data(), key.salt().size());
+    } else if (word[0] == "work") {  // iterations
+      key.work(number(1));
+      const auto made = key.key();
+      std::cout << (made ? to_hex(made->data(), made->size()) : "working");
+    } else if (word[0] == "key of") {  // password
+      std::cout << (key.is_of(word.at(1).c_str()) ? "yes" : "no");
     } else if (word[0] == "wifi") {  // connection, now, bytes
       esphome::setup_wifi::Network network{};
       const auto bytes = word.size() > 3 ? from_hex(word[3]) : std::vector<uint8_t>{};

@@ -13,7 +13,7 @@ from esphome.const import CONF_ID
 
 CODEOWNERS = ["Arthur Komatsu"]
 DEPENDENCIES = ["esp32", "wifi", "local_password", "setup_wifi"]
-AUTO_LOAD = ["esp32_ble_server", "hmac_sha256"]
+AUTO_LOAD = ["esp32_ble_server"]
 
 setup_bluetooth_ns = cg.esphome_ns.namespace("setup_bluetooth")
 SetupBluetooth = setup_bluetooth_ns.class_("SetupBluetooth", cg.Component)

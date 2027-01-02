@@ -4,8 +4,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string_view>
+
+#include "password_key.h"
 
 #include "esphome/components/setup_wifi/networks.h"
 
@@ -27,11 +30,8 @@ class WifiPermission {
   static constexpr size_t PROOF_SIZE = 32;
 
   using Challenge = std::array<uint8_t, 16>;
-  using Random = void (*)(uint8_t *bytes, size_t size);
-  /// HMAC-SHA256; `digest` takes PROOF_SIZE bytes.
-  using Hmac = void (*)(const char *key, const uint8_t *message, size_t size, uint8_t *digest);
 
-  WifiPermission(Random random, Hmac hmac) : random_(random), hmac_(hmac) {}
+  explicit WifiPermission(Random random) : random_(random) {}
 
   void connected(uint16_t connection) {
     // The number may be the one of a connection whose end was missed.
@@ -47,8 +47,10 @@ class WifiPermission {
       this->proof_size_ = 0;
   }
 
-  /// WAITING until the proof is whole. After any other result there is a new challenge.
-  ProofResult take_proof(uint16_t connection, std::span<const uint8_t> piece, const char *password, uint32_t now) {
+  /// WAITING until the proof is whole. After any other result there is a new challenge. Without a key,
+  /// every proof is refused.
+  ProofResult take_proof(uint16_t connection, std::span<const uint8_t> piece,
+                         const std::optional<PasswordKey::Key> &key, uint32_t now) {
     if (this->proving_ != connection)
       this->proof_size_ = 0;
     this->proving_ = connection;
@@ -58,7 +60,7 @@ class WifiPermission {
     if (this->proof_size_ < PROOF_SIZE)
       return ProofResult::WAITING;
 
-    const bool right = fits == piece.size() && password != nullptr && this->is_proof_of_(password);
+    const bool right = fits == piece.size() && key.has_value() && this->is_proof_with_(*key);
     this->proof_size_ = 0;
     this->renew_challenge_();
     if (this->allowed_ == connection)
@@ -117,12 +119,12 @@ class WifiPermission {
 
   void renew_challenge_() { this->random_(this->challenge_.data(), this->challenge_.size()); }
 
-  bool is_proof_of_(const char *password) const {
+  bool is_proof_with_(const PasswordKey::Key &key) const {
     std::array<uint8_t, PROOF_CONTEXT.size() + std::tuple_size_v<Challenge>> message;
     std::copy(this->challenge_.begin(), this->challenge_.end(),
               std::copy(PROOF_CONTEXT.begin(), PROOF_CONTEXT.end(), message.begin()));
-    std::array<uint8_t, PROOF_SIZE> expected;
-    this->hmac_(password, message.data(), message.size(), expected.data());
+    static_assert(message.size() <= ShortHmac::MAX_MESSAGE);
+    const auto expected = bytes_of(ShortHmac(key).of(message));
     // Every byte is read: how long it takes tells nothing.
     uint8_t difference = 0;
     for (size_t i = 0; i < PROOF_SIZE; i++)
@@ -147,7 +149,6 @@ class WifiPermission {
   }
 
   Random random_;
-  Hmac hmac_;
   Challenge challenge_{};
 
   std::array<uint8_t, PROOF_SIZE> proof_{};

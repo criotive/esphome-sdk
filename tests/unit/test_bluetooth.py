@@ -1,5 +1,6 @@
 """Unit tests for who may send a Wi-Fi over Bluetooth, and when it is on, on the firmware's own code."""
 
+import functools
 import hashlib
 import hmac
 import subprocess
@@ -9,7 +10,10 @@ from pathlib import Path
 
 _HERE = Path(__file__).resolve().parent
 _COMPONENTS = _HERE.parent.parent / "components"
-_PASSWORD = "kq7m-x4tr-9bwe"
+_PASSWORD = "kqm-xtrv-bwh"
+_ITERATIONS = 10_000  # As the page calculates it.
+# The salt the device starts with, as it counts up from zero.
+_SALT = bytes(range(16))
 _MINUTE = 60_000
 
 _build = tempfile.TemporaryDirectory()
@@ -28,9 +32,14 @@ def setUpModule() -> None:
     )
 
 
+@functools.cache
+def key_of(password: str) -> bytes:
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), _SALT, _ITERATIONS)
+
+
 def proof_of(password: str, challenge: str) -> bytes:
     message = b"criotive-wifi-setup-v1" + bytes.fromhex(challenge)
-    return hmac.new(password.encode(), message, hashlib.sha256).digest()
+    return hmac.new(key_of(password), message, hashlib.sha256).digest()
 
 
 def command(ssid: bytes, password: bytes, code: int = 1) -> bytes:
@@ -51,16 +60,13 @@ class Device(unittest.TestCase):
 
     def ask(self, *words: object) -> str:
         self.cli.stdin.write("\t".join(map(str, words)) + "\n")
-        while (answer := self.cli.stdout.readline().rstrip("\n")).startswith("hmac\t"):
-            _, key, message = answer.split("\t")
-            self.cli.stdin.write(hmac.new(key.encode(), bytes.fromhex(message), hashlib.sha256).hexdigest() + "\n")
-        return answer
+        return self.cli.stdout.readline().rstrip("\n")
 
     def connect(self, connection: int = 0) -> None:
         self.challenge = self.ask("connect", connection)
 
     def proof(self, piece: bytes, connection: int = 0, now: int = 0, local: str = _PASSWORD) -> str:
-        result, self.challenge = self.ask("proof", connection, now, piece.hex(), local).split(" ")
+        result, self.challenge = self.ask("proof", connection, now, piece.hex(), key_of(local).hex()).split(" ")
         return result
 
     def prove(self, password: str = _PASSWORD, connection: int = 0, now: int = 0) -> str:
@@ -70,11 +76,38 @@ class Device(unittest.TestCase):
         return self.ask("wifi", connection, now, packet.hex())
 
 
+class HmacTest(Device):
+    def test_it_is_hmac_sha256_for_every_size_it_takes(self) -> None:
+        for key_size in (1, 8, 12, 32, 63, 64):
+            key = bytes((7 * i + 200) % 256 for i in range(key_size))
+            for size in range(56):
+                message = bytes((31 * i + key_size) % 256 for i in range(size))
+                expected = hmac.new(key, message, hashlib.sha256).hexdigest()
+                self.assertEqual(self.ask("hmac", key.hex(), message.hex()), expected, (key_size, size))
+
+
+class KeyTest(Device):
+    def test_it_is_pbkdf2_of_the_password_a_little_at_a_time(self) -> None:
+        self.assertEqual(self.ask("key", _PASSWORD), _SALT.hex())
+        self.assertEqual(self.ask("work", _ITERATIONS - 2), "working")
+        self.assertEqual(self.ask("work", 100), key_of(_PASSWORD).hex())
+        self.assertEqual(self.ask("work", 100), key_of(_PASSWORD).hex())
+
+    def test_it_belongs_to_one_password(self) -> None:
+        self.assertEqual(self.ask("key of", _PASSWORD), "no")
+        self.ask("key", _PASSWORD)
+        self.assertEqual(self.ask("key of", _PASSWORD), "yes")
+        self.assertEqual(self.ask("key of", _PASSWORD + "x"), "no")
+
+    def test_another_start_has_another_salt(self) -> None:
+        self.assertNotEqual(self.ask("key", _PASSWORD), self.ask("key", _PASSWORD))
+
+
 class ProofTest(Device):
     def test_the_vector_the_page_is_tested_with(self) -> None:
         self.connect()
         self.assertEqual(self.challenge, "000102030405060708090a0b0c0d0e0f")
-        proof = bytes.fromhex("dc35412946639e09156ce242cf31c5c0927aee4588c6459136b6cce5f68e3237")
+        proof = bytes.fromhex("7371ac2e0908ae00fcef7307a33d3e497f583575fc314e4a2c959f0724ce46f6")
         self.assertEqual(proof_of(_PASSWORD, self.challenge), proof)
         self.assertEqual(self.proof(proof[:20]), "waiting")
         self.assertEqual(self.proof(proof[20:]), "accepted")
@@ -115,7 +148,7 @@ class ProofTest(Device):
         self.connect()
         self.assertEqual(self.prove(), "accepted")
 
-    def test_no_local_password_accepts_nothing(self) -> None:
+    def test_no_key_accepts_nothing(self) -> None:
         self.connect()
         self.assertTrue(self.ask("proof", 0, 0, proof_of("", self.challenge).hex()).startswith("refused"))
         self.assertEqual(self.send(), "not authorized")

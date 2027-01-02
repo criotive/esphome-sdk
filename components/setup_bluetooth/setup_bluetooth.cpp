@@ -10,7 +10,6 @@
 #include "esphome/components/esp32_ble/ble.h"
 #include "esphome/components/esp32_ble_server/ble_2902.h"
 #include "esphome/components/esp32_ble_server/ble_server.h"
-#include "esphome/components/hmac_sha256/hmac_sha256.h"
 #include "esphome/components/local_password/local_password.h"
 #include "esphome/components/setup_wifi/setup_wifi.h"
 #include "esphome/components/wifi/wifi_component.h"
@@ -50,18 +49,12 @@ static constexpr uint32_t CONNECT_MS = 30000;
 static constexpr uint32_t MEMORY_RETRY_MS = 30000;
 /// There is one connection: a phone that forgets to leave would keep everybody else out.
 static constexpr uint32_t MAX_VISIT_MS = 120000;
+/// How long each loop works on the password key: the rest of the firmware keeps running meanwhile.
+static constexpr uint32_t KEY_WORK_MS = 5;
 /// Bluetooth takes up to 50 KB with a phone connected; the rest is for the firmware.
 static constexpr size_t MIN_FREE_MEMORY = 80 * 1024;
 
 static constexpr auto SAYS = BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY;
-
-static void make_digest(const char *key, const uint8_t *message, size_t size, uint8_t *digest) {
-  hmac_sha256::HmacSHA256 hmac;
-  hmac.init(key, strlen(key));
-  hmac.add(message, size);
-  hmac.calculate();
-  hmac.get_bytes(digest);
-}
 
 template<typename T> static void say(BLECharacteristic *characteristic, T value) {
   characteristic->set_value({static_cast<uint8_t>(value)});
@@ -73,8 +66,9 @@ static const char *local_password_now() {
   return local == nullptr ? nullptr : local->password();
 }
 
-SetupBluetooth::SetupBluetooth()
-    : permission_([](uint8_t *bytes, size_t size) { random_bytes(bytes, size); }, make_digest) {}
+static void make_random(uint8_t *bytes, size_t size) { random_bytes(bytes, size); }
+
+SetupBluetooth::SetupBluetooth() : key_(make_random), permission_(make_random) {}
 
 void SetupBluetooth::setup() {
   this->create_services_();
@@ -116,6 +110,7 @@ void SetupBluetooth::create_services_() {
 }
 
 void SetupBluetooth::loop() {
+  this->prepare_key_();
   if (!global_ble_server->is_running()) {
     this->ready_ = false;
     return;
@@ -135,15 +130,29 @@ void SetupBluetooth::loop() {
   }
 }
 
+void SetupBluetooth::prepare_key_() {
+  if (!this->key_.is_working())
+    return;
+  const uint32_t start = millis();
+  while (this->key_.is_working() && millis() - start < KEY_WORK_MS)
+    this->key_.work(50);
+  if (this->key_.is_working())
+    return;
+  ESP_LOGD(TAG, "Password key ready");
+  this->show_challenge_();
+}
+
 void SetupBluetooth::check_() {
   this->follow_wifi_();
   auto *ble = esp32_ble::global_ble;
   if (ble->is_failed())
     return;
-  this->wanted_ =
-      this->power_.is_on(wifi::global_wifi_component->is_connected(), local_password_now() != nullptr, millis());
+  const char *password = local_password_now();
+  this->wanted_ = this->power_.is_on(wifi::global_wifi_component->is_connected(), password != nullptr, millis());
+  if (this->wanted_ && !this->key_.is_of(password))
+    this->key_.start(password);
   if (!ble->is_active()) {
-    if (this->wanted_ && this->has_memory_())
+    if (this->wanted_ && !this->key_.is_working() && this->has_memory_())
       ble->enable();
   } else if (global_ble_server->get_connected_client_count() == 0) {
     if (!this->wanted_)
@@ -215,8 +224,11 @@ void SetupBluetooth::on_disconnect_(uint16_t connection) {
 }
 
 void SetupBluetooth::show_challenge_() {
+  const auto &salt = this->key_.salt();
   const auto &challenge = this->permission_.challenge();
-  this->challenge_->set_value(std::vector<uint8_t>(challenge.begin(), challenge.end()));
+  std::vector<uint8_t> value(salt.begin(), salt.end());
+  value.insert(value.end(), challenge.begin(), challenge.end());
+  this->challenge_->set_value(std::move(value));
 }
 
 void SetupBluetooth::show_lock_() {
@@ -225,7 +237,7 @@ void SetupBluetooth::show_lock_() {
 }
 
 void SetupBluetooth::take_proof_(std::span<const uint8_t> piece, uint16_t connection) {
-  const ProofResult result = this->permission_.take_proof(connection, piece, local_password_now(), millis());
+  const ProofResult result = this->permission_.take_proof(connection, piece, this->key_.key(), millis());
   if (result == ProofResult::WAITING)
     return;
   // Before the result: the page reads it as soon as it is told.

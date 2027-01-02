@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <span>
 
+#include "password_key.h"
 #include "power_rule.h"
 #include "wifi_permission.h"
 
@@ -28,6 +29,7 @@ class SetupBluetooth : public Component {
   /// Once a second: turns Bluetooth on or off, and follows the Wi-Fi being tried.
   void check_();
   bool has_memory_();
+  void prepare_key_();
   void advertise_();
 
   void on_connect_(uint16_t connection);
@@ -39,6 +41,7 @@ class SetupBluetooth : public Component {
   void show_lock_();
 
   PowerRule power_;
+  PasswordKey key_;
   WifiPermission permission_;
   bool wanted_{false};
   bool ready_{false};
